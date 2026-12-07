@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apple Subscription Simulator</title>
+<meta name="description" content="Interactive simulator of Apple App Store auto-renewable subscriptions: upgrades, downgrades, crossgrades, introductory and promotional offers, offer codes, charges and refunds.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%235ac8fa%27/%3E%3Cstop offset=%27.55%27 stop-color=%27%23007aff%27/%3E%3Cstop offset=%271%27 stop-color=%27%235856d6%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27url(%23g)%27/%3E%3Cg fill=%27%23fff%27%3E%3Crect x=%275%27 y=%2713.5%27 width=%275%27 height=%275%27 rx=%271.5%27/%3E%3Crect x=%2713.5%27 y=%2713.5%27 width=%275%27 height=%275%27 rx=%271.5%27 opacity=%27.6%27/%3E%3Crect x=%2722%27 y=%2713.5%27 width=%275%27 height=%275%27 rx=%271.5%27 opacity=%27.35%27/%3E%3Crect x=%2715.2%27 y=%276%27 width=%271.6%27 height=%2720%27 rx=%27.8%27/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* Apple "Liquid Glass" (iOS 26 / macOS Tahoe). Glass = translucent fill + backdrop blur/saturation
+   + specular rim + soft depth. Capsule controls, continuous large radii, Apple system colours.
+   Light/dark via light-dark(); prefers-reduced-transparency → solid surfaces. Single column 840px. */
+:root{color-scheme:light dark;
+/* system colours */
+--tint:light-dark(#007aff,#0a84ff);--green:light-dark(#34c759,#30d158);--orange:light-dark(#ff9500,#ff9f0a);
+--pink:light-dark(#ff2d55,#ff375f);--red:light-dark(#ff3b30,#ff453a);--teal:light-dark(#30b0c7,#40c8e0);--indigo:light-dark(#5856d6,#5e5ce6);
+/* text-safe variants of tinted labels (darker in light mode for contrast on glass) */
+--tint-ink:light-dark(#0066d6,#4da3ff);--green-ink:light-dark(#1f8a3b,#4ade80);--orange-ink:light-dark(#b25e00,#ffb340);
+--pink-ink:light-dark(#d1153f,#ff6b8a);--red-ink:light-dark(#d70015,#ff6961);
+/* labels, fills, separators (HIG) */
+--label:light-dark(#000,#fff);--label2:light-dark(rgb(60 60 67/.78),rgb(235 235 245/.7));--label3:light-dark(rgb(60 60 67/.5),rgb(235 235 245/.42));
+--sep:light-dark(rgb(60 60 67/.2),rgb(84 84 88/.6));
+--fill:light-dark(rgb(120 120 128/.2),rgb(120 120 128/.36));--fill2:light-dark(rgb(120 120 128/.14),rgb(120 120 128/.26));
+--fill3:light-dark(rgb(118 118 128/.1),rgb(118 118 128/.2));
+--bg:light-dark(#eef0f6,#07070b);
+/* glass */
+--glass:light-dark(rgb(255 255 255/.56),rgb(44 44 50/.52));--glass-hi:light-dark(rgb(255 255 255/.78),rgb(70 70 78/.66));
+--platter:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.07));
+--bf:blur(26px) saturate(185%);
+--rim:inset 0 1px 0 light-dark(rgb(255 255 255/.9),rgb(255 255 255/.16)),inset 0 0 0 1px light-dark(rgb(255 255 255/.45),rgb(255 255 255/.07)),inset 0 -1px 0 light-dark(rgb(0 0 0/.03),rgb(0 0 0/.25));
+--depth:0 10px 34px -6px light-dark(rgb(30 40 80/.16),rgb(0 0 0/.55)),0 2px 6px light-dark(rgb(30 40 80/.06),rgb(0 0 0/.3));
+--depth-lo:0 4px 14px -4px light-dark(rgb(30 40 80/.18),rgb(0 0 0/.5)),0 1px 2px light-dark(rgb(0 0 0/.06),rgb(0 0 0/.3));
+--sheen:linear-gradient(180deg,light-dark(rgb(255 255 255/.5),rgb(255 255 255/.07)),transparent 46%);
+--ff:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display',system-ui,'Helvetica Neue',Arial,sans-serif;
+--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.45,.64,1);--t:220ms var(--ease);--col:840px;--wide:3840px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+@media(prefers-reduced-transparency:reduce){:root{--glass:light-dark(#fff,#1c1c1e);--glass-hi:light-dark(#fff,#2c2c2e);--platter:light-dark(#fff,#2c2c2e);--bf:none}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{background:var(--bg)}
+body{min-height:100vh;color:var(--label);font:400 15px/1.4 var(--ff);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow-x:clip;
+  background:
+    radial-gradient(60vmax 46vmax at 6% -4%,light-dark(rgb(0 122 255/.34),rgb(10 132 255/.30)),transparent 62%),
+    radial-gradient(48vmax 40vmax at 100% 6%,light-dark(rgb(255 45 85/.24),rgb(255 55 95/.20)),transparent 62%),
+    radial-gradient(52vmax 46vmax at 88% 62%,light-dark(rgb(255 149 0/.22),rgb(255 159 10/.14)),transparent 62%),
+    radial-gradient(58vmax 50vmax at 0% 78%,light-dark(rgb(52 199 89/.22),rgb(48 209 88/.14)),transparent 62%),
+    radial-gradient(44vmax 40vmax at 46% 40%,light-dark(rgb(175 82 222/.16),rgb(191 90 242/.16)),transparent 62%),
+    var(--bg);background-attachment:fixed}
+button,select,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--tint) 55%,transparent);outline-offset:2px}
+svg{flex:none}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#day,.amt,.na,.rt,.ns,.ot,.log .d,.cnt,.pin,.seg .sp,.chg,.bl-a,.bl-tot b{font-variant-numeric:tabular-nums}
+/* shared glass surface */
+.glass,.appbar .ab-in,.mini-box,.panel,.tar,.cancelrow,.rules li,.dghost{background-color:var(--glass);background-image:var(--sheen);-webkit-backdrop-filter:var(--bf);backdrop-filter:var(--bf);box-shadow:var(--rim),var(--depth)}
+/* press feedback: liquid squish */
+.ib,.play,.bbtn,.obtn,.gbtn,.gb,.tbtn,.addb,.lnk,.ob,.aff{transition:background-color var(--t),color var(--t),box-shadow var(--t),opacity var(--t),transform 320ms var(--spring)}
+:is(.ib,.play,.bbtn,.obtn,.gbtn,.gb,.tbtn,.addb,.lnk):active:not(:disabled){transform:scale(.94)}
+
+/* ---------- floating glass top bar */
+.appbar{position:sticky;top:0;z-index:30;padding:10px 16px 0}
+.ab-in{max-width:var(--wide);margin:0 auto;height:60px;padding:0 10px 0 12px;border-radius:30px;display:flex;align-items:center;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0;flex:1 1 auto}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#5ac8fa,#007aff 55%,#5856d6);color:#fff;display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 rgb(255 255 255/.5),0 4px 10px -2px rgb(0 90 255/.45)}
+.logo svg{width:22px;height:22px;fill:currentColor}
+.brand h1{margin:0;font:600 17px/1.2 var(--ff);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill-mute{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;background:var(--fill3);font:600 11px/1 var(--ff);color:var(--label2);white-space:nowrap}
+.abx{display:flex;gap:6px}
+.gb{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 11px;border:0;border-radius:19px;background-color:var(--glass-hi);color:var(--label);font:500 14px/1 var(--ff);cursor:pointer;white-space:nowrap;box-shadow:var(--rim),var(--depth-lo)}
+.gb .ic{width:17px;height:17px}
+.gb:hover{background-color:light-dark(#fff,rgb(90 90 98/.7))}
+.gb.danger{color:var(--red-ink);background-color:color-mix(in srgb,var(--red) 13%,var(--glass-hi))}
+.gb.danger:hover{background-color:color-mix(in srgb,var(--red) 20%,var(--glass-hi))}
+
+/* ---------- glass segmented control with sliding lens */
+.sgc{--n:2;--i:0;position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;height:38px;padding:3px;border-radius:19px;background:var(--fill3);box-shadow:inset 0 1px 2px light-dark(rgb(0 0 0/.06),rgb(0 0 0/.3));flex:none;isolation:isolate}
+.sgc:has(>:nth-child(3)){--n:3}
+.sgc:has(>:nth-child(4)){--n:4}
+.sgc:has(>:nth-child(2)[aria-pressed=true],>:nth-child(2) input:checked){--i:1}
+.sgc:has(>:nth-child(3)[aria-pressed=true],>:nth-child(3) input:checked){--i:2}
+.sgc:has(>:nth-child(4)[aria-pressed=true],>:nth-child(4) input:checked){--i:3}
+.sgc::before{content:'';position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n));transform:translateX(calc(100% * var(--i)));border-radius:16px;background:light-dark(#fff,rgb(110 110 118/.62));box-shadow:0 3px 10px -2px light-dark(rgb(0 0 0/.16),rgb(0 0 0/.5)),inset 0 1px 0 light-dark(#fff,rgb(255 255 255/.22)),inset 0 0 0 .5px light-dark(rgb(0 0 0/.05),rgb(255 255 255/.08));transition:transform 420ms var(--spring)}
+.sgc>button,.sgc>label{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border:0;border-radius:16px;background:transparent;color:var(--label2);font:500 14px/1 var(--ff);cursor:pointer;white-space:nowrap;transition:color var(--t)}
+.sgc>button:hover,.sgc>label:hover{color:var(--label)}
+.sgc>button[aria-pressed=true],.sgc>label:has(input:checked){color:var(--label);font-weight:600}
+.sgc>label:has(input:focus-visible){outline:3px solid color-mix(in srgb,var(--tint) 55%,transparent);outline-offset:-1px}
+.sgc input{position:absolute;opacity:0;pointer-events:none}
+.sgc.spd{height:34px;border-radius:17px}
+.spd>button{padding:0 11px;font-size:13px}
+
+/* ---------- icon buttons + tooltips */
+.ib{display:inline-grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background-color:transparent;color:var(--label2);cursor:pointer;flex:none}
+.ib:hover:not(:disabled){background-color:var(--fill3);color:var(--label)}
+.ib:disabled{opacity:.3;cursor:default}
+.ib[data-tip]{position:relative}
+.ib[data-tip]:hover::before,.pin:hover::before,#chg .chg:hover::before{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:6px 10px;border-radius:10px;background:light-dark(rgb(30 30 34/.86),rgb(235 235 245/.9));color:light-dark(#fff,#000);font:500 12px/1.3 var(--ff);white-space:nowrap;pointer-events:none;z-index:9;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.th .ib[data-tip]:hover::before{bottom:auto;top:calc(100% + 6px);left:auto;right:0;transform:none}
+
+/* ---------- column + section headers */
+.main{max-width:var(--wide);margin:0 auto;padding:20px 16px 80px}
+/* ---------- views (tabs): Simulator / How it works; each keeps the single reading column by default */
+.view{max-width:var(--col);margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.view[hidden]{display:none}
+.side{display:contents}
+.sim .player{order:0}.sim .store{order:1}.sim .bills{order:2}.sim .journal{order:3}
+/* wide screens: store on the left, sticky player + charges + journal on the right (scrolls inside if taller than the viewport) */
+@media(min-width:1100px){
+  .sim{max-width:none;display:grid;grid-template-columns:clamp(500px,48%,1800px) minmax(0,1fr);align-items:start;gap:24px}
+  .sim>.store{grid-column:2;grid-row:1}
+  .side{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:16px;position:sticky;top:calc(var(--abh,70px) + 4px);max-height:calc(100vh - var(--abh,70px) - 4px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:-16px -14px 0;padding:16px 14px 28px}
+  .mini{display:none}
+}
+.g-hero{padding:8px 4px 0;display:grid;gap:8px}
+.g-hero h2{margin:0;font:700 34px/1.12 var(--ff);letter-spacing:-.03em}
+.g-hero p{margin:0;font:400 17px/1.5 var(--ff);color:var(--label2)}
+.g-hero a{color:var(--tint-ink);font-weight:600;text-decoration:none;white-space:nowrap}
+.g-hero a:hover{text-decoration:underline}
+/* tab switch: links styled as the glass segmented control */
+.sgc>a{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:16px;color:var(--label2);font:500 14px/1 var(--ff);white-space:nowrap;text-decoration:none;transition:color var(--t)}
+.sgc>a:hover{color:var(--label)}
+.sgc>a[aria-current=page]{color:var(--label);font-weight:600}
+.sgc:has(>:nth-child(2)[aria-current=page]){--i:1}
+.tabs .ts{display:none}
+.sgc,.sgc *,button,.gb,.tbtn,.ib{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.ab-br{display:none}
+body[data-tab=guide] :is(#userSeg,#abx){opacity:.32;filter:saturate(0);pointer-events:none}
+.panel{border-radius:28px}
+.sec-h{display:flex;align-items:center;gap:8px;margin:0;min-height:36px;font:600 13px/1.2 var(--ff);color:var(--label2)}
+.sec-h b{color:var(--label);font:700 22px/1.2 var(--ff);letter-spacing:-.025em}
+.rules-sec>.sec-h,.store-h .sec-h{padding:0 4px}
+.cnt{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;background:var(--fill2);color:var(--label2);font:600 12px/1 var(--ff);white-space:nowrap}
+.sec-h .sp{margin-left:auto}
+
+/* ---------- player */
+.player{padding:18px 22px 22px;display:grid;gap:16px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
+#day{font:700 30px/1.1 var(--ff);letter-spacing:-.03em;min-width:4.8em}
+.transport{display:flex;align-items:center;gap:4px}
+.transport .vr{width:1px;height:22px;background:var(--sep);margin:0 4px}
+.play{width:52px;height:52px;border:0;border-radius:50%;margin:0 4px;display:grid;place-items:center;cursor:pointer;color:#fff;background-color:var(--tint);background-image:linear-gradient(180deg,rgb(255 255 255/.32),transparent 55%);box-shadow:inset 0 1px 0 rgb(255 255 255/.55),inset 0 -2px 6px rgb(0 40 120/.25),0 8px 20px -6px color-mix(in srgb,var(--tint) 70%,transparent)}
+.play:hover{filter:brightness(1.07)}
+.play svg{width:22px;height:22px;fill:currentColor}
+/* timeline: pins lane 0-20 · connector 20-32 · track 32-88 · charges 92-112 · axis */
+.trk{position:relative;padding:32px 0 46px;--th:56px}
+#pins{position:absolute;left:0;right:0;top:0;height:20px}
+.pin{position:absolute;top:0;transform:translateX(-50%);display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--tint);color:#fff;font:700 11px/1 var(--ff);cursor:default;z-index:3;white-space:nowrap;box-shadow:inset 0 1px 0 rgb(255 255 255/.4),0 2px 6px -2px color-mix(in srgb,var(--tint) 60%,transparent)}
+.pin.many{background:var(--glass-hi);color:var(--tint-ink);box-shadow:var(--rim),inset 0 0 0 1.5px var(--tint)}
+.pin::after{content:'';position:absolute;left:calc(50% + var(--dx,0px));top:20px;width:1px;height:12px;background:var(--tint);opacity:.45}
+.track{position:relative;height:var(--th);border-radius:20px;overflow:hidden;background:var(--fill3);box-shadow:inset 0 1px 3px light-dark(rgb(0 0 0/.08),rgb(0 0 0/.4))}
+.seg{position:absolute;top:0;bottom:0;border-right:3px solid transparent;border-radius:14px;background-clip:padding-box!important;overflow:hidden;container-type:inline-size}
+.track>.seg:nth-last-child(2){border-right:0}
+.seg::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgb(255 255 255/.28),transparent 50%);box-shadow:inset 0 1px 0 rgb(255 255 255/.35);pointer-events:none}
+.sw{position:relative;padding:9px 12px;display:grid;white-space:nowrap;overflow:hidden}
+.seg .sp{font:600 14px/1.25 var(--ff)}
+.ps{display:none}
+.seg.contd{border-top-right-radius:0;border-bottom-right-radius:0;border-right-color:transparent;border-right-width:0}
+.seg.cont{border-top-left-radius:0;border-bottom-left-radius:0;box-shadow:inset 2px 0 0 0 color-mix(in srgb,var(--green) 55%,transparent)}
+.seg.cont .sp{font-size:12px}
+.seg.ra .sw{justify-items:end;text-align:right}
+.sk{font:500 11px/1.3 var(--ff);opacity:.8}
+@container (max-width:109px){.sp.free .pl{display:none}.sp.free .ps{display:inline}}
+@container (max-width:89px){.sk{display:none}.sw{padding:9px 8px}}
+@container (max-width:49px){.sw{display:none}}
+.k-regular{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 86%,#fff),var(--tint));color:#fff}
+.k-promo{background:color-mix(in srgb,var(--pink) 26%,light-dark(#fff,#1c1c1e));color:var(--pink-ink)}
+.k-code{background:color-mix(in srgb,var(--orange) 30%,light-dark(#fff,#1c1c1e));color:var(--orange-ink)}
+.k-trial{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--green) 20%,light-dark(#fff,#1c1c1e)) 0 6px,color-mix(in srgb,var(--green) 34%,light-dark(#fff,#1c1c1e)) 6px 9px);color:var(--green-ink)}
+.k-none{background:transparent;color:var(--label3);box-shadow:inset 0 0 0 1.5px var(--sep)}
+.k-none::after{display:none}
+.fut{position:absolute;top:0;bottom:0;right:0;background:light-dark(rgb(255 255 255/.5),rgb(16 16 20/.55));-webkit-backdrop-filter:saturate(.35);backdrop-filter:saturate(.35);pointer-events:none}
+/* playhead: glass capsule thumb, widens into a lens while scrubbing */
+.head{position:absolute;top:24px;bottom:38px;width:8px;margin-left:-4px;border-radius:4px;background:light-dark(rgb(255 255 255/.92),rgb(255 255 255/.9));box-shadow:0 0 0 .5px rgb(0 0 0/.18),0 3px 10px rgb(0 0 0/.28),inset 0 -1px 0 rgb(0 0 0/.08);pointer-events:none;z-index:4;transition:width 320ms var(--spring),margin 320ms var(--spring),background-color var(--t)}
+.trk:has(#scrub:active) .head{width:22px;margin-left:-11px;border-radius:11px;background:rgb(255 255 255/.22);-webkit-backdrop-filter:blur(1px) saturate(220%) brightness(1.1);backdrop-filter:blur(1px) saturate(220%) brightness(1.1);box-shadow:inset 0 0 0 1px rgb(255 255 255/.8),inset 0 2px 4px rgb(255 255 255/.5),0 4px 14px rgb(0 0 0/.25)}
+.trk:has(#scrub:focus-visible) .track{outline:3px solid color-mix(in srgb,var(--tint) 55%,transparent);outline-offset:2px}
+#scrub{position:absolute;left:0;right:0;top:24px;height:calc(var(--th) + 8px);width:100%;margin:0;opacity:0;cursor:ew-resize;z-index:5;-webkit-appearance:none;appearance:none}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:40px}
+#scrub::-moz-range-thumb{width:2px;height:40px;border:0}
+/* charge chips */
+#chg{position:absolute;left:0;right:0;bottom:22px;height:20px}
+.chg{display:inline-grid;place-items:center;height:20px;padding:0 7px;border-radius:10px;background:var(--glass-hi);color:var(--label);font:600 11px/1 var(--ff);white-space:nowrap;box-shadow:var(--rim),0 1px 3px light-dark(rgb(0 0 0/.08),rgb(0 0 0/.4))}
+#chg .chg{position:absolute;top:0;transform:translateX(-50%);cursor:default;z-index:3}
+#chg .chg::after{content:'';position:absolute;left:calc(50% + var(--dx,0px));top:-4px;width:1px;height:4px;background:var(--label3)}
+.chg.rf{background:color-mix(in srgb,var(--green) 22%,var(--glass-hi));color:var(--green-ink)}
+.chg.fc{background:transparent;color:var(--label2);box-shadow:inset 0 0 0 1px var(--sep)}
+.chg.lg{height:16px;padding:0 5px;font-size:10px;border-radius:8px}
+.axis{position:absolute;left:0;right:0;bottom:0;height:16px}
+.rt{position:absolute;bottom:0;transform:translateX(-50%);font:500 11px/16px var(--ff);color:var(--label3);white-space:nowrap}
+.rt::before{content:'';position:absolute;left:50%;top:-4px;width:1px;height:4px;background:var(--sep)}
+.rt.first{transform:none}.rt.first::before{left:0}
+.rt.last{transform:translateX(-100%)}.rt.last::before{left:auto;right:0}
+.tip{position:absolute;z-index:8;transform:translate(-50%,-100%);padding:8px 12px;border-radius:14px;background:light-dark(rgb(255 255 255/.82),rgb(50 50 56/.82));-webkit-backdrop-filter:var(--bf);backdrop-filter:var(--bf);color:var(--label);font:400 12px/1.35 var(--ff);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity var(--t);box-shadow:var(--rim),var(--depth)}
+.tip b{display:block;font-weight:600;font-size:13px}
+.tip.on{opacity:1}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font:400 12px/1.4 var(--ff);color:var(--label2);margin-top:-4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:4px}
+.legend i.k-none{background:light-dark(rgb(0 122 255/.35),rgb(10 132 255/.4));box-shadow:none}
+/* preview: fixed 40px capsule, expands as a glass popover on hover */
+.pv-slot{position:relative;height:40px;z-index:6}
+.pvw{position:absolute;left:0;right:0;top:0;min-height:40px;display:flex;align-items:center;gap:10px;padding:0 16px 0 8px;border-radius:20px;background-color:var(--fill3);transition:background-color var(--t),box-shadow var(--t),border-radius var(--t)}
+.pvw:has(#hint b){background-color:color-mix(in srgb,var(--tint) 13%,transparent)}
+.pvi{display:grid;place-items:center;width:26px;height:26px;border-radius:13px;background:var(--glass-hi);color:var(--label2);flex:none;box-shadow:var(--rim)}
+.pvi .ic{width:15px;height:15px}
+.pvw:has(#hint b) .pvi{background:var(--tint);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.4)}
+.hint{flex:1;font:400 14px/20px var(--ff);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint b{color:var(--label);font-weight:600}
+.pvw:hover{padding-top:9px;padding-bottom:9px;align-items:flex-start;border-radius:18px;background-color:light-dark(rgb(255 255 255/.9),rgb(50 50 56/.9));-webkit-backdrop-filter:var(--bf);backdrop-filter:var(--bf);box-shadow:var(--rim),var(--depth)}
+.pvw:hover .hint{white-space:normal;color:var(--label)}
+/* now / next platters */
+.nn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:520px){.nn{grid-template-columns:minmax(0,1fr)}}
+.nc{position:relative;height:92px;padding:12px 16px 20px;border-radius:22px;background-color:var(--platter);box-shadow:inset 0 0 0 .5px light-dark(rgb(0 0 0/.04),rgb(255 255 255/.06));display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+.nl{display:flex;align-items:center;gap:6px;font:600 12px/16px var(--ff);color:var(--label2)}
+.nl .ic{width:15px;height:15px}
+.nc>#cur,.nc>#next{display:grid;align-content:end}
+.na{min-width:0;font:700 21px/1.2 var(--ff);letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ns{font:400 12px/16px var(--ff);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nh{display:flex;align-items:center;gap:8px;min-width:0}
+.npc{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;background:var(--fill3);color:var(--label2);font:600 11px/1 var(--ff);white-space:nowrap}
+.nrep{color:var(--orange-ink);font-weight:600}
+.bar{position:absolute;left:16px;right:16px;bottom:10px;height:4px;border-radius:2px;background:var(--fill2)}
+.bar i{display:block;height:100%;width:0;border-radius:2px;background:var(--tint)}
+.nc.live .nl::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 25%,transparent);margin-left:2px}
+
+/* ---------- inset grouped lists (iOS Settings style) */
+.bills{padding:18px 22px 22px;display:grid;gap:12px}
+.bl-tot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bl-tot>div{display:grid;align-content:start;gap:2px;padding:12px 14px;border-radius:18px;background:var(--platter)}
+.bl-tot span{font:600 12px/16px var(--ff);color:var(--label2)}
+.bl-tot b{font:700 22px/1.2 var(--ff);letter-spacing:-.025em;white-space:nowrap}
+.bl-tot .bl-ret b{color:var(--green-ink)}
+.bl-tot .bl-fc{background:transparent;box-shadow:inset 0 0 0 1px var(--sep)}
+.bl-list{list-style:none;margin:0;padding:0;display:grid}
+.bl-d{padding:14px 16px 6px;font:600 13px/1 var(--ff)}
+.bl-d:first-child{padding-top:4px}
+.bl-d span{color:var(--label2)}
+.bl-row{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:58px;padding:8px 16px;background:var(--platter)}
+.bl-d+.bl-row,.bl-sub+.bl-row,.bl-more+.bl-row,.bl-row:first-child{border-radius:16px 16px 0 0}
+.bl-row:last-child,.bl-row:has(+.bl-d),.bl-row:has(+.bl-sub){border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+.bl-row+.bl-row::before{content:'';position:absolute;left:58px;right:0;top:0;height:1px;background:var(--sep);transform:scaleY(.5)}
+.bl-av{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--tint);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.3)}
+.bl-av .ic{width:17px;height:17px}
+.bl-rf .bl-av{background:var(--green)}
+.bl-f .bl-av{background:var(--fill);color:var(--label2);box-shadow:none}
+.bl-t{display:grid;gap:1px}
+.bl-t b{font:400 15px/1.3 var(--ff);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl-t span{font:400 13px/1.3 var(--ff);color:var(--label2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl-a{font:600 15px/1 var(--ff);white-space:nowrap}
+.bl-rf .bl-a{color:var(--green-ink)}
+.bl-f .bl-t b,.bl-f .bl-a{color:var(--label2)}
+.bl-sub{display:flex;align-items:center;gap:8px;margin-top:12px;padding:12px 16px 0;border-top:1px solid var(--sep);font:600 13px/1.2 var(--ff);color:var(--label2)}
+.bl-sub svg{width:15px;height:15px}
+.bl-more{font:400 12px/1.3 var(--ff);color:var(--label3);padding:0 16px 6px}
+
+/* ---------- store */
+#rows{display:grid;gap:16px}
+.store-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gbtn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px 0 12px;border:0;border-radius:19px;background-color:var(--glass-hi);color:var(--tint-ink);font:600 14px/1 var(--ff);cursor:pointer;white-space:nowrap;-webkit-backdrop-filter:var(--bf);backdrop-filter:var(--bf);box-shadow:var(--rim),var(--depth-lo)}
+.gbtn:hover{background-color:light-dark(#fff,rgb(90 90 98/.7))}
+.lvl{display:grid;gap:10px;border-radius:30px;transition:background-color var(--t),outline-color var(--t)}
+.lvh{font:600 13px/1.2 var(--ff);color:var(--label2);padding:6px 20px 0}
+.tar{border-radius:28px;overflow:hidden}
+.th{display:flex;align-items:center;gap:10px;min-height:60px;padding:14px 12px 0 20px}
+.th b{font:700 20px/1.2 var(--ff);letter-spacing:-.025em;overflow-wrap:anywhere}
+.grip{display:inline-flex!important;align-items:center;cursor:grab;touch-action:none;width:auto!important;height:30px!important;padding:0 10px!important;gap:4px;border-radius:15px!important;margin:0;color:var(--tint-ink)!important;background-color:color-mix(in srgb,var(--tint) 12%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 28%,transparent);font:600 12px/1 var(--ff)}
+.grip .ic{width:16px;height:16px}
+.grip:hover{background-color:color-mix(in srgb,var(--tint) 20%,transparent)!important}
+.grip-l::after{content:' ↕'}
+.tar:hover .grip{box-shadow:inset 0 0 0 1px var(--tint)}
+.dnd-hint{display:flex;align-items:center;gap:8px;margin:-4px 0 0;padding:0 4px;font:500 13px/1.35 var(--ff);color:var(--label2)}
+.dnd-hint .ic{width:18px;height:18px;flex:none;color:var(--tint-ink)}
+@media(max-width:500px){.grip-l{display:none}.grip{padding:0 7px!important}}
+.th .grip[data-tip]:hover::before{right:auto;left:0}
+:is(.pen,.x)[data-tip]:hover::before{bottom:auto;top:50%;left:auto;right:calc(100% + 6px);transform:translateY(-50%)}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:var(--fill3);font:600 12px/1 var(--ff);color:var(--label2);white-space:nowrap}
+.amt{margin-left:auto;padding-left:8px;font:700 22px/1 var(--ff);letter-spacing:-.025em;white-space:nowrap}
+.ib.gear[aria-expanded=true]{background-color:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint-ink)}
+.orow.hrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 18px 16px 20px}
+.hrow .ef{flex:1}
+.hrow .e1{justify-content:flex-start}
+.bbtn{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 20px 0 15px;border:0;border-radius:20px;background-color:var(--tint);background-image:linear-gradient(180deg,rgb(255 255 255/.28),transparent 55%);color:#fff;font:600 15px/1 var(--ff);cursor:pointer;white-space:nowrap;box-shadow:inset 0 1px 0 rgb(255 255 255/.45),0 6px 16px -6px color-mix(in srgb,var(--tint) 75%,transparent)}
+.bbtn:hover{filter:brightness(1.07)}
+.curchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border-radius:17px;background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green-ink);font:600 14px/1 var(--ff);white-space:nowrap}
+.curchip .ic{width:16px;height:16px;stroke-width:2.4}
+.curchip.sched{background:color-mix(in srgb,var(--orange) 20%,transparent);color:var(--orange-ink)}
+.schedbox{display:flex;align-items:center;gap:6px;flex:none}
+.schedx{display:inline-flex;align-items:center;height:30px;padding:0 10px;border:0;border-radius:15px;background:transparent;color:var(--tint-ink);font:600 13px/1 var(--ff);cursor:pointer;white-space:nowrap}
+.schedx:hover{background:var(--fill3)}
+.schedrow .rc{gap:4px}
+.schedrow .rc>*{grid-area:auto}
+.schedrow .rc .schedbox{order:-1}
+/* effect: chip + one-line consequence, full text in title */
+.ef{display:grid;gap:2px;font:400 12px/1.35 var(--ff);color:var(--label2);min-width:0}
+.e1{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.wt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ef .w{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px 0 7px;border-radius:11px;font:600 11px/1 var(--ff);font-style:normal;white-space:nowrap;flex:none}
+.ef .w svg{width:12px;height:12px;stroke-width:2.4}
+.ef .w.now{background:color-mix(in srgb,var(--green) 20%,transparent);color:var(--green-ink)}
+.ef .w.later{background:var(--fill3);color:var(--label)}
+.ef em{font:400 11px/1.35 var(--ff);font-style:normal;color:var(--orange-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree{padding:2px 16px 18px;display:grid;gap:4px}
+.tg{gap:0}
+.ohead{position:relative;display:flex;align-items:stretch}
+.ohead>.ob{flex:1;min-width:0}
+.pen{align-self:center;margin:0 8px 0 -4px;width:34px;height:34px;color:var(--label3)}
+.pen .ic{width:16px;height:16px}
+.orow.open .pen{background-color:color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint-ink)}
+.tg>.addb{justify-self:start;margin:6px 0 0 6px;height:30px;padding:0 10px 0 6px;background-color:transparent;font-size:13px}
+.tg>.addb:hover{background-color:color-mix(in srgb,var(--tint) 10%,transparent)}
+.dot.off{background:var(--fill);color:var(--label3);box-shadow:none}
+/* inline row editor */
+.oed{display:grid;gap:10px;padding:4px 16px 16px 58px}
+.oed-top{display:flex;align-items:center;gap:6px;min-width:0}
+.oname.static{display:flex;align-items:center;cursor:default}
+.oname.static:hover{background-color:transparent}
+.done{margin-left:2px}
+.sent{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sent .fld{height:36px;border-radius:10px;background:var(--fill3);box-shadow:none}
+.sent .fld:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--tint) 45%,transparent)}
+.sent .fld input,.sent .fld select{font-size:15px}
+.fld.pop{padding:0 30px 0 12px}
+.fld.pop select{padding-right:0;font-weight:500}
+.fld.pop.ptype select{color:var(--tint-ink);font-weight:600}
+.fld.pop.ptype{background:color-mix(in srgb,var(--tint) 11%,transparent)}
+.fld.pop::before,.fld.pop::after{right:13px}
+.fld.num{padding:0 10px}
+.fld.money{width:96px;gap:2px}
+.fld.cyc{width:56px}
+.sent .sg{display:inline-flex;align-items:center;gap:8px}
+.oed .en{padding-left:2px}
+.tg{display:grid}
+.grp{display:flex;align-items:center;gap:6px;padding:14px 4px 6px;font:600 12px/1.2 var(--ff);letter-spacing:.01em;color:var(--label3);text-transform:uppercase}
+.grp span{font-weight:400;text-transform:none}
+.tl{display:grid;border-radius:16px;background:var(--platter);overflow:hidden}
+.tl>.orow.open{background:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.05))}
+.tl>.orow{position:relative}
+.tl>.orow+.orow::before{content:'';position:absolute;z-index:1;left:58px;right:0;top:0;height:1px;background:var(--sep);transform:scaleY(.5)}
+.ob{width:100%;display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:12px;min-height:58px;padding:8px 14px 8px 16px;border:0;background-color:transparent;color:inherit;text-align:left;cursor:pointer}
+.ob:hover{background-color:var(--fill3)}
+.ob:active{background-color:var(--fill2)}
+.ob.info{cursor:default}
+.ob.info:hover{background-color:transparent}
+.dot{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:700 14px/1 var(--ff);font-style:normal;color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.3)}
+.dot.promo{background:var(--pink)}
+.dot.promo::after{content:'П'}
+.dot.code{background:var(--orange)}
+.dot.code::after{content:'К'}
+.dot.trial{background:var(--green)}
+.dot.trial::after{content:'В'}
+:lang(en) .dot.promo::after{content:'P'}
+:lang(en) .dot.code::after{content:'C'}
+:lang(en) .dot.trial::after{content:'I'}
+.ob .on{display:grid;gap:1px}
+.ob .on b{font:400 15px/1.3 var(--ff);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ot{font:400 13px/1.3 var(--ff);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc{display:grid;justify-items:end;text-align:right}
+.rc>*{grid-area:1/1;max-width:100%}
+.rc .ef{transition:opacity var(--t);width:100%}
+.aff{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 14px;border-radius:15px;background:var(--tint);color:#fff;font:600 13px/1 var(--ff);opacity:0;transform:translateX(6px);pointer-events:none;align-self:center;box-shadow:inset 0 1px 0 rgb(255 255 255/.4)}
+.aff .ic{width:15px;height:15px}
+@media(hover:hover){.ob:hover .rc .ef,.ob:focus-visible .rc .ef{opacity:0}.ob:hover .aff,.ob:focus-visible .aff{opacity:1;transform:none}}
+@media(hover:none){.aff{display:none}}
+/* auto-renew */
+.cancelrow{border-radius:24px;display:flex;align-items:center;gap:16px;padding:14px 16px 14px 20px}
+.cancelrow .cl{display:grid;gap:4px;flex:1}
+.cancelrow .cl b{font:600 15px/1.2 var(--ff)}
+.cancelrow .e1{justify-content:flex-start}
+.obtn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px 0 12px;border:0;border-radius:19px;background-color:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red-ink);font:600 14px/1 var(--ff);cursor:pointer;white-space:nowrap}
+.obtn:hover{background-color:color-mix(in srgb,var(--red) 20%,transparent)}
+/* drag & drop between levels */
+.lvl.drop-on{outline:2px dashed var(--tint);outline-offset:6px;background-color:color-mix(in srgb,var(--tint) 7%,transparent)}
+.lvnew{display:none;align-items:center;justify-content:center;gap:8px;height:48px;border:2px dashed var(--sep);border-radius:24px;color:var(--label2);font:600 14px/1 var(--ff);transition:background-color var(--t),border-color var(--t),color var(--t)}
+.lvnew.drop-on{border-color:var(--tint);color:var(--tint-ink);background-color:color-mix(in srgb,var(--tint) 10%,transparent)}
+body.dragging .lvnew{display:flex}
+body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+body.dragging .ib[data-tip]:hover::before{display:none}
+.tar.drag-src{opacity:.4}
+.dghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;display:flex;align-items:center;gap:8px;height:42px;padding:0 18px 0 12px;border-radius:21px;font:600 14px/1 var(--ff);white-space:nowrap}
+.dghost span{font-weight:400;color:var(--label2)}
+
+/* ---------- editor: iOS form fields */
+details.edd>summary{display:none}
+.ed{border-top:1px solid var(--sep);background-color:light-dark(rgb(255 255 255/.28),rgb(0 0 0/.14));padding:14px 20px 10px;display:grid;gap:10px}
+.eg{display:grid;grid-template-columns:minmax(0,1.6fr) 72px minmax(0,1.2fr) minmax(0,1fr);gap:8px}
+.eg .fld{height:38px;border-radius:10px;background:var(--fill3);box-shadow:none}
+.eg .fld:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--tint) 45%,transparent)}
+.fl>span:first-child{font-weight:500}
+.fl{display:grid;gap:6px}
+.fl>span:first-child{padding-left:4px;font:600 12px/1 var(--ff);color:var(--label2)}
+.fld{position:relative;display:flex;align-items:center;gap:6px;height:42px;padding:0 12px;border-radius:12px;background:var(--platter);box-shadow:inset 0 0 0 .5px light-dark(rgb(0 0 0/.08),rgb(255 255 255/.08));color:var(--label);transition:box-shadow var(--t)}
+.fld:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--tint) 45%,transparent),inset 0 0 0 1px var(--tint)}
+.fld input,.fld select{flex:1;width:100%;height:100%;border:0;background:transparent;padding:0;font:400 15px/1 var(--ff);outline:none;caret-color:var(--tint)}
+.fld select{-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:18px}
+/* pop-up button chevrons (⌃⌄) */
+.fld:has(select)::before,.fld:has(select)::after{content:'';position:absolute;right:15px;width:5px;height:5px;border:solid var(--label2);border-width:1.6px 0 0 1.6px;pointer-events:none}
+.fld:has(select)::before{top:calc(50% - 6px);transform:rotate(45deg)}
+.fld:has(select)::after{top:calc(50% + 1px);transform:rotate(225deg)}
+.fld select option{color:var(--label);background:light-dark(#fff,#2c2c2e)}
+.fld input[type=number]{-moz-appearance:textfield}
+.fld input::-webkit-inner-spin-button,.fld input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.fld .u{color:var(--label2);font:400 14px/1 var(--ff);white-space:nowrap}
+.eh{padding-left:4px;font:600 13px/1.2 var(--ff);color:var(--label2)}
+.conj{color:var(--label2);font:400 14px/1 var(--ff);flex:none}
+.en{margin:0;padding-left:4px;font:400 12px/1.4 var(--ff);color:var(--label2)}
+.oname{flex:1 1 auto;min-width:0;height:36px;margin-left:-4px;padding:0 8px;border:0;border-radius:10px;background-color:transparent;color:var(--label);font:600 16px/1 var(--ff);outline:none;transition:background-color var(--t),box-shadow var(--t)}
+.oname:hover{background-color:var(--fill3)}
+.oname:focus{background-color:var(--fill3);box-shadow:0 0 0 3px color-mix(in srgb,var(--tint) 45%,transparent)}
+.x:hover:not(:disabled){color:var(--red-ink);background-color:color-mix(in srgb,var(--red) 12%,transparent)}
+.addb{justify-self:start;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border:0;border-radius:17px;background-color:color-mix(in srgb,var(--tint) 12%,transparent);color:var(--tint-ink);font:600 14px/1 var(--ff);cursor:pointer}
+.addb:hover{background-color:color-mix(in srgb,var(--tint) 18%,transparent)}
+.addb .ic{width:16px;height:16px;stroke-width:2.2}
+.efoot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:2px;font:400 12px/1.3 var(--ff);color:var(--label3)}
+.lnk{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border:0;border-radius:17px;background-color:transparent;color:var(--red-ink);font:600 14px/1 var(--ff);white-space:nowrap;cursor:pointer}
+.lnk:hover{background-color:color-mix(in srgb,var(--red) 12%,transparent)}
+.lnk .ic{width:16px;height:16px}
+
+/* ---------- journal */
+.journal{padding:18px 22px 22px;display:grid;gap:8px}
+.tbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:16px;background-color:transparent;color:var(--tint-ink);font:600 14px/1 var(--ff);cursor:pointer}
+.tbtn:hover{background-color:color-mix(in srgb,var(--tint) 12%,transparent)}
+.tbtn[hidden]{display:none}
+.log{list-style:none;margin:0;padding:0;display:grid}
+.log .jd{display:flex;align-items:center;gap:8px;padding:12px 0 4px}
+.log .jd:first-child{padding-top:2px}
+.log .d{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;background:var(--fill2);color:var(--label);font:600 12px/1 var(--ff);white-space:nowrap}
+.log .je{display:grid;grid-template-columns:minmax(0,1fr) 12px;gap:12px;align-items:baseline;margin-left:10px;padding:4px 0 4px 18px;border-left:2px solid var(--sep);font:400 14px/1.45 var(--ff)}
+.log .je p{margin:0}
+.sd{width:8px;height:8px;border-radius:50%;justify-self:end;align-self:center}
+.sd.ok{background:var(--green)}
+.sd.guess{box-shadow:inset 0 0 0 2px var(--orange)}
+.log .jf .d{background:transparent;color:var(--label2);box-shadow:inset 0 0 0 1px var(--sep)}
+.log .je.jf{color:var(--label2);border-left-style:dashed}
+.log .jsub{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--sep);font:600 13px/1.2 var(--ff);color:var(--label2)}
+.log .jsub svg{width:15px;height:15px}
+.log .jmore{font:400 12px/1.3 var(--ff);color:var(--label3);padding:0 0 4px}
+.note{font:400 14px/1.4 var(--ff);color:var(--label2);margin:0}
+.leg2{display:inline-flex;align-items:center;gap:12px;font:400 12px/1 var(--ff);color:var(--label2)}
+.leg2 span{display:inline-flex;align-items:center;gap:6px}
+
+/* ---------- hypotheses */
+.rules-sec{display:grid;gap:10px}
+.play svg{pointer-events:none}
+.how{padding:20px 22px 22px;display:grid;gap:12px}
+.how-lead{margin:0;font:400 15px/1.5 var(--ff);color:var(--label2)}
+.how-lead b,.how-l b{color:var(--label);font-weight:600}
+.how-tw{border-radius:18px;overflow:hidden;background:var(--glass-hi);box-shadow:var(--rim)}
+.how-t{width:100%;border-collapse:collapse;font:400 14px/1.4 var(--ff);color:var(--label2)}
+.how-t th{text-align:left;padding:10px 14px;font:600 12px/1.2 var(--ff);color:var(--label2);text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--sep)}
+.how-t td{padding:12px 14px;vertical-align:top;border-top:1px solid var(--sep)}
+.how-t tbody tr:first-child td{border-top:0}
+.how-t td:first-child{width:30%}
+.how-t td b{color:var(--label);font-weight:600}
+.how-t td:first-child>b{display:block}
+.how-t td:first-child>span:not(.tag2){display:block;font-size:12px;color:var(--label2)}
+.how-t em{font-style:normal;font-weight:600}
+.how-t em.g{color:var(--green-ink)}
+.how-t em.o{color:light-dark(#b25000,#ffb340)}
+.tag2{display:inline-block;padding:1px 7px;border-radius:7px;font:600 11px/1.5 var(--ff);vertical-align:1px;white-space:nowrap}
+.tag2.a{background:color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint-ink)}
+.tag2.w{background:color-mix(in srgb,var(--orange) 18%,transparent);color:light-dark(#9a4a00,#ffb340)}
+.tag2.v{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green-ink)}
+.tag2.f{background:color-mix(in srgb,var(--orange) 14%,transparent);color:light-dark(#9a4a00,#ffb340)}
+.how-h{margin:8px 0 0;font:600 17px/1.3 var(--ff);color:var(--label)}
+.faq{margin:0;display:grid;gap:8px}
+.faq>div{padding:12px 14px;border-radius:14px;background:var(--glass-hi);box-shadow:var(--rim)}
+.faq dt{font:600 15px/1.35 var(--ff);color:var(--label)}
+.faq dd{margin:4px 0 0;font:400 14px/1.45 var(--ff);color:var(--label2)}
+.faq b{color:var(--label);font-weight:600}
+.how-l{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.how-l li{position:relative;padding:10px 14px 10px 30px;border-radius:14px;background:var(--glass-hi);box-shadow:var(--rim);font:400 14px/1.45 var(--ff);color:var(--label2)}
+.how-l li::before{content:'';position:absolute;left:14px;top:18px;width:6px;height:6px;border-radius:50%;background:var(--tint)}
+.how-note{margin:0;font:400 12px/1.4 var(--ff);color:var(--label3)}
+@media(max-width:600px){.how-t thead{display:none}.how-t,.how-t tbody,.how-t tr,.how-t td{display:block;width:auto!important}.how-t tr{padding:10px 14px;border-top:1px solid var(--sep)}.how-t tbody tr:first-child{border-top:0}.how-t td{padding:2px 0;border:0}.how-t td:not(:first-child)::before{content:attr(data-h) ': ';font-weight:600;color:var(--label3);font-size:12px}}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin:0;padding:0;list-style:none}
+.rules li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:16px;border-radius:24px;color:var(--label2);font:400 13px/1.45 var(--ff)}
+.ri{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.35)}
+.ri svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.rules .ri.ok{background:var(--green)}
+.rules .ri.guess{background:var(--orange)}
+.rules b{display:block;margin-bottom:2px;color:var(--label);font:600 14px/1.3 var(--ff)}
+.rules p{margin:0}
+.rules .ev{margin-top:8px;padding-top:8px;border-top:1px solid var(--sep);font-size:12px;color:var(--label2)}
+.rules .ev span{font-weight:600;color:var(--green-ink)}
+
+@media(max-width:980px){.pill-mute{display:none}.brand h1{font-size:16px}}
+@media(max-width:1300px){.gb .lbl{display:none}.gb{width:38px;padding:0;justify-content:center}}
+@media(max-width:1180px){.brand h1{display:none}.brand{flex:0 0 auto;margin-right:0}.tabs{margin-right:auto}}
+/* ≤900: two rows — [logo · tabs · EN|RU] / [customer · restart · reset] */
+@media(max-width:900px){.ab-in{height:auto;flex-wrap:wrap;row-gap:8px;padding:8px 10px;border-radius:24px}.ab-br{display:block;order:8;flex:1 1 100%;height:0}#userSeg{order:9;flex:1 1 0;min-width:0}#userSeg>button{min-width:0;overflow:hidden;text-overflow:ellipsis}#abx{order:10;flex:none}.brand h1{display:block}}
+@media(max-width:700px){.brand h1{display:none}.brand{flex:0 0 auto;margin-right:0}.tabs{flex:1 1 auto;max-width:340px}.tabs>a{padding:0 10px}.lang{margin-left:auto}}
+@media(max-width:560px){#userSeg>button{padding:0 6px;font-size:13px}.tabs .tlong{display:none}.tabs .ts{display:inline}.g-hero h2{font-size:28px}.g-hero p{font-size:16px}}
+/* ---------- mini player: appears under the app bar when the main player scrolls away */
+.mini{position:fixed;left:0;right:0;top:76px;z-index:29;padding:0 16px;opacity:0;transform:translateY(-12px) scale(.98);pointer-events:none;transition:opacity var(--t),transform 360ms var(--spring)}
+.mini.on{opacity:1;transform:none;pointer-events:auto}
+.mini-box{max-width:var(--col);margin:0 auto;padding:8px 16px 8px 10px;border-radius:26px}
+.mini-in{display:flex;align-items:center;gap:12px;min-height:44px}
+.mini-day{flex:none;min-width:4.2em;font:700 17px/1 var(--ff);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mplay{width:40px;height:40px;margin:0;flex:none}
+.mplay svg{width:18px;height:18px}
+.mtrk{position:relative;flex:1 1 auto;min-width:120px;height:44px}
+#mPins{position:absolute;left:0;right:0;top:2px;height:13px}
+.mpin{position:absolute;top:0;transform:translateX(-50%);min-width:13px;height:13px;padding:0 3px;border-radius:7px;background:var(--tint);color:#fff;font:700 8.5px/13px var(--ff);text-align:center;white-space:nowrap}
+.mtrack{position:absolute;left:0;right:0;top:18px;height:16px;border-radius:8px;overflow:hidden;background:var(--fill3)}
+.mtrack .seg{border-right-width:2px;border-radius:5px}
+.mtrack .seg::after{box-shadow:none}
+.mhead{position:absolute;top:14px;height:24px;width:6px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 .5px rgb(0 0 0/.2),0 2px 6px rgb(0 0 0/.3);pointer-events:none;z-index:2}
+#mScrub{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:3;-webkit-appearance:none;appearance:none}
+.mtrk:has(#mScrub:focus-visible) .mtrack{outline:3px solid color-mix(in srgb,var(--tint) 55%,transparent);outline-offset:2px}
+.msum{flex:0 1 auto;max-width:42%;font:400 13px/1.35 var(--ff);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msum b{color:var(--label);font-weight:600}
+.msch{color:var(--orange-ink);font-weight:600}
+.mhint{height:34px;margin:6px 0 0 4px;padding-top:6px;border-top:1px solid var(--sep);font:400 12px/14px var(--ff);color:var(--label2);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mhint b{color:var(--tint-ink);font-weight:600}
+@media(max-width:700px){
+  .appbar{padding:8px 8px 0}.ab-in{padding:0 8px 0 10px}
+  .main{padding:16px 10px 48px;gap:20px}
+  .player,.journal,.bills{padding:16px}
+  .pill-mute,.gb .lbl{display:none}.gb{width:38px;padding:0;justify-content:center}
+  .bl-tot{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .eg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .fld input,.fld select{font-size:16px}
+  .ob{grid-template-columns:30px minmax(0,1fr);row-gap:4px}
+  .rc{grid-column:2;justify-items:start;text-align:left}
+  .e1{justify-content:flex-start}
+  .orow.hrow{align-items:flex-end}
+  .tree{padding:2px 10px 14px}
+  .oed{padding:4px 12px 14px}
+  .th{padding-left:16px}.orow.hrow{padding-left:16px}
+}
+@media(max-width:700px){.mini{padding:0 8px}.mini-in{flex-wrap:wrap;row-gap:2px}.msum{order:3;flex:1 1 100%;max-width:none;padding-left:4px}}
+@media(max-width:480px){
+  .logo{width:32px;height:32px;border-radius:9px}.logo svg{width:18px;height:18px}
+  .brand{gap:8px}.brand h1{font-size:15px;white-space:normal;line-height:1.15}
+  .abx{gap:4px}.gb{width:36px;height:36px}
+  #userSeg>button{padding:0 10px}
+  #day{font-size:26px}
+  .transport{gap:2px}.transport .vr{margin:0 2px}.play{width:46px;height:46px;margin:0 2px}
+  .brand h1{display:none}.sgc.lang>button,#userSeg>button{padding:0 9px}
+  .leg2,.osum{display:none}
+  .th b{font-size:17px}.amt{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 19L9 12l9-7v14z"/><path d="M6 5v14"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5l9 7-9 7V5z"/><path d="M18 5v14"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M18 7l-.8 12.2a1.5 1.5 0 0 1-1.5 1.3H8.3a1.5 1.5 0 0 1-1.5-1.3L6 7"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-now" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l-1 12h-11l-1-12z"/><path d="M9 8a3 3 0 0 1 6 0"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-q" viewBox="0 0 24 24"><path d="M9.2 9.2a2.8 2.8 0 1 1 4 2.5c-.8.4-1.2 1-1.2 1.8v.6"/><path d="M12 17.6v.1"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-off" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 15.5l7-7"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2a3.6 3.6 0 1 0 0 5.6M8 11h5M8 13.4h5"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 5v14" opacity=".5"/></symbol>
+  </defs>
+</svg>
+
+<header class="appbar">
+  <div class="ab-in">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="9.5" width="5" height="5" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.5" opacity=".55"/><rect x="16" y="9.5" width="5" height="5" rx="1.5" opacity=".3"/><rect x="11.2" y="4" width="1.6" height="16" rx=".8"/></svg></span>
+      <h1 data-t="appTitle"></h1>
+    </div>
+    <nav class="sgc tabs" id="tabSeg" data-ta="tabsAria">
+      <a href="#simulator" data-tab="simulator" aria-current="page"><span class="tlong" data-t="tabSim"></span><span class="ts" data-t="tabSimS"></span></a>
+      <a href="#guide" data-tab="guide"><span class="tlong" data-t="tabGuide"></span><span class="ts" data-t="tabGuideS"></span></a>
+    </nav>
+    <i class="ab-br" aria-hidden="true"></i>
+    <label class="sr"><input type="checkbox" id="newUser"> <span data-t="newUserSr"></span></label>
+    <div class="sgc lang" role="group" data-ta="langAria" id="langSeg">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+    </div>
+    <div class="sgc dark" role="group" data-ta="userAria" id="userSeg">
+      <button type="button" data-user="1" aria-pressed="true" data-t="userNew" data-tt="userNewTip"></button>
+      <button type="button" data-user="0" aria-pressed="false" data-t="userOld" data-tt="userOldTip"></button>
+    </div>
+    <div class="abx" id="abx">
+      <button class="gb" id="restart" type="button" data-ta="restartAria" data-tt="restartTip"><svg class="ic"><use href="#i-restart"/></svg><span class="lbl" data-t="restart"></span></button>
+      <button class="gb danger" id="resetAll" type="button" data-ta="resetAllAria" data-tt="resetAllTip"><svg class="ic"><use href="#i-trash"/></svg><span class="lbl" data-t="resetAll"></span></button>
+    </div>
+  </div>
+</header>
+
+<div class="mini" id="mini" aria-hidden="true" inert>
+  <div class="mini-box" role="region" data-ta="miniAria">
+    <div class="mini-in">
+      <span class="mini-day" id="mDay"></span>
+      <button class="play mplay" id="mPlay" type="button"></button>
+      <div class="mtrk">
+        <div id="mPins"></div>
+        <div class="mtrack" id="mTrack"></div>
+        <div class="mhead" id="mHead"></div>
+        <input type="range" id="mScrub" min="0" max="1000" step="1" value="0" data-ta="scrubAria">
+      </div>
+      <div class="msum" id="mSum"></div>
+    </div>
+    <div class="mhint" id="mHint"></div>
+  </div>
+</div>
+
+<main class="main">
+  <div class="view sim" id="vSim">
+    <div class="side" id="side">
+      <section class="panel player" data-ta="playerAria">
+        <div class="ph">
+          <span id="day"></span>
+          <div class="transport">
+            <button class="ib" id="undo" type="button" data-ta="undo" data-tp="undo"><svg class="ic"><use href="#i-undo"/></svg></button>
+            <span class="vr"></span>
+            <button class="ib" id="prevEv" type="button" data-ta="prevEv" data-tp="prevEv"><svg class="ic"><use href="#i-prev"/></svg></button>
+            <button class="play" id="play" type="button"></button>
+            <button class="ib" id="nextEv" type="button" data-ta="nextEv" data-tp="nextEv"><svg class="ic"><use href="#i-next"/></svg></button>
+            <span class="vr"></span>
+            <div class="sgc spd" role="group" data-ta="speedAria" id="speed">
+              <button type="button" data-speed="1" aria-pressed="true">1×</button>
+              <button type="button" data-speed="2" aria-pressed="false">2×</button>
+              <button type="button" data-speed="4" aria-pressed="false">4×</button>
+            </div>
+          </div>
+        </div>
+        <div class="trk" id="trk">
+          <div id="pins"></div>
+          <div class="track" id="track"></div>
+          <input type="range" id="scrub" min="0" max="1000" step="1" value="0" data-ta="scrubAria">
+          <div class="head" id="head"></div>
+          <div id="chg"></div>
+          <div class="axis" id="axis"></div>
+          <div class="tip" id="tip" role="tooltip"></div>
+        </div>
+        <div class="legend"><span><i class="k-trial"></i><span data-t="lgTrial"></span></span><span><i class="k-promo"></i><span data-t="lgPromo"></span></span><span><i class="k-code"></i><span data-t="lgCode"></span></span><span><i class="k-regular"></i><span data-t="lgRegular"></span></span><span><i class="k-none"></i><span data-t="lgForecast"></span></span><span><b class="chg lg">$</b><span data-t="lgCharge"></span></span><span><b class="chg rf lg">−$</b><span data-t="lgRefund"></span></span></div>
+        <div class="pv-slot"><div class="pvw"><span class="pvi" aria-hidden="true"><svg class="ic"><use href="#i-eye"/></svg></span><div class="hint" id="hint"></div></div></div>
+        <div class="nn">
+          <div class="nc live" id="nowCard"><span class="nl"><svg class="ic"><use href="#i-now"/></svg><span data-t="nowL"></span></span><span id="cur">—</span><div class="bar"><i id="curbar"></i></div></div>
+          <div class="nc"><span class="nl"><svg class="ic"><use href="#i-cal"/></svg><span data-t="nextL"></span></span><span id="next">—</span></div>
+        </div>
+      </section>
+
+      <section class="panel bills" data-ta="billsT">
+        <h2 class="sec-h"><b data-t="billsT"></b><span class="cnt" id="billCount">0</span><button class="tbtn sp" type="button" id="billMore" hidden></button></h2>
+        <div class="bl-tot" id="billTot"></div>
+        <ul class="bl-list" id="bills"></ul>
+      </section>
+
+      <section class="panel journal" data-ta="journalAria">
+        <h2 class="sec-h"><b data-t="journalT"></b><span class="cnt" id="logCount">0</span><span class="leg2 sp"><span><i class="sd ok"></i><span data-t="verified"></span></span><span><i class="sd guess"></i><span data-t="forecast"></span></span></span><button class="tbtn" type="button" id="logMore" hidden></button></h2>
+        <ul class="log" id="log"></ul>
+      </section>
+    </div>
+
+    <section class="store actions" data-ta="storeT">
+      <div id="rows"></div>
+    </section>
+  </div>
+
+  <div class="view guide" id="vGuide" hidden>
+    <header class="g-hero">
+      <h2 data-t="guideT"></h2>
+      <p id="guideLead"></p>
+    </header>
+
+    <section class="panel how" aria-labelledby="howH">
+      <h2 class="sec-h" id="howH"><b data-t="howT"></b></h2>
+      <p class="how-lead" id="howLead"></p>
+      <div class="how-tw"><table class="how-t" id="howTbl"></table></div>
+      <h3 class="how-h" data-t="howOffT"></h3>
+      <ul class="how-l" id="howList"></ul>
+      </section>
+
+    <section class="panel how" aria-labelledby="casesH">
+      <h2 class="sec-h" id="casesH"><b data-t="casesT"></b></h2>
+      <p class="how-lead" id="casesLead"></p>
+      <dl class="faq" id="casesTbl"></dl>
+    </section>
+
+    <section class="rules-sec">
+      <h2 class="sec-h on-page"><b data-t="hypT"></b><span class="cnt" id="hypOk"></span><span class="cnt" id="hypGuess"></span></h2>
+      <ul class="rules" id="rules"></ul>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+const KEY = 'sub-sandbox-player-v4';
+const CAT = [
+  { id: 'test_6month', level: 3, days: 180, price: 49.99, intro: { mode: 'upfront', dur: 180, price: 19.99, cycles: 1 } },
+  { id: 'test_3month', level: 4, days: 90, price: 29.99, intro: { mode: 'free', dur: 60, price: 0.99, cycles: 1 } },
+  { id: 'test_1week', level: 5, days: 7, price: 2.99, intro: { mode: 'free', dur: 3, price: 0.99, cycles: 1 } },
+];
+const OFFERS = [
+  { id: 'promo_test', prod: 'test_1week', kind: 'promo', mode: 'free', dur: 7, price: 0.99, cycles: 1 },
+  { id: 'promo_test_cheap', prod: 'test_1week', kind: 'promo', mode: 'payg', dur: 7, price: 0.99, cycles: 1 },
+  { id: 'promo_test_expensive', prod: 'test_1week', kind: 'promo', mode: 'payg', dur: 7, price: 1.99, cycles: 1 },
+  { id: 'code_test_cheap', prod: 'test_1week', kind: 'code', mode: 'payg', dur: 7, price: 0.99, cycles: 1 },
+  { id: 'promo_test_6month_half', prod: 'test_6month', kind: 'promo', mode: 'payg', dur: 180, price: 24.99, cycles: 2 },
+  { id: 'promo_test_6month_free', prod: 'test_6month', kind: 'promo', mode: 'free', dur: 30, price: 0.99, cycles: 1 },
+  { id: 'code_test_6month', prod: 'test_6month', kind: 'code', mode: 'payg', dur: 180, price: 29.99, cycles: 1 },
+  { id: 'promo_test_3month_cheap', prod: 'test_3month', kind: 'promo', mode: 'payg', dur: 90, price: 3.99, cycles: 1 },
+];
+const fresh = () => ({ cat: structuredClone(CAT), offers: structuredClone(OFFERS), steps: [], now: 0, hist: [] });
+let st = null;
+try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { st = null; }
+if (!st || !Array.isArray(st.cat)) st = fresh();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const $ = id => document.getElementById(id);
+// ---- i18n: one dictionary, t(key, params). Values: string with {param} or function(params).
+const LANG_KEY = 'ass-lang';
+let lang = 'en';
+try { lang = localStorage.getItem(LANG_KEY) === 'ru' ? 'ru' : 'en'; } catch (e) {}
+const plRu = (n, f) => f[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2];
+const plEn = (n, one, other) => (n === 1 ? one : other);
+const I18N = {
+  en: {
+    tabsAria: 'Sections', tabSim: 'Simulator', tabGuide: 'How it works', tabSimS: 'Simulator', tabGuideS: 'Guide',
+    guideT: 'How Apple subscriptions work',
+    guideLead: 'Apple auto-renewable subscriptions: what happens on upgrades, downgrades and crossgrades, how introductory and promotional offers and offer codes behave, how to build common business cases, and which rules we verified in the sandbox. <a href="#simulator">Try it in the simulator →</a>',
+    appTitle: 'Apple Subscription Simulator', metaDesc: 'Interactive simulator of Apple App Store auto-renewable subscriptions: upgrades, downgrades, crossgrades, introductory and promotional offers, offer codes, charges and refunds.',
+    langAria: 'Language', newUserSr: 'New subscriber', userAria: 'Subscriber type', userNew: 'New customer', userOld: 'Returning customer',
+    userNewTip: 'Never subscribed in this group: eligible for the introductory offer', userOldTip: 'Subscribed before: not eligible for the introductory offer',
+    restart: 'Start over', restartAria: 'Start over (scenario)', restartTip: 'Start over: clear the scenario',
+    resetAll: 'Reset all', resetAllAria: 'Reset all (products too)', resetAllTip: 'Reset all: products, offers and scenario',
+    playerAria: 'Subscription timeline', undo: 'Undo last', prevEv: 'Previous event', nextEv: 'Next event', speedAria: 'Speed', scrubAria: 'Scrub time',
+    play: 'Play', pause: 'Pause', sched: 'Scheduled · from day {d}', schedWhat: 'will replace {c} at the next renewal', schedCancel: 'Cancel', schedCancelAria: 'Cancel the scheduled change (buy {c} again)', schedShort: 'scheduled',
+    lgTrial: 'trial', lgPromo: 'promo', lgCode: 'code', lgRegular: 'regular price', lgForecast: 'forecast', lgCharge: 'charge', lgRefund: 'refund',
+    hint0: 'Preview: hover an action in the store', ifPressed: 'If pressed:', nothingChanges: 'Nothing will change.', cutRight: ' Actions to the right of the playhead will be removed.',
+    buyFirst: 'Buy a product first — the timeline will appear.', resetDone: 'Everything reset: products, offers and scenario are back to the example.',
+    nTrialFree: 'Free trial', nIntro: '{a} intro offer', nRegular: '{a} regular price', nUntil: ' · until day {d}', nReplaces: '← replaces {p}',
+    miniAria: 'Mini player', nextShort: 'Next', nowL: 'Now', nextL: 'Next period', day: 'Day {d}', dayL: 'day {d}', free: 'Free', noSub: 'No subscription', buyInStore: 'Buy a product in the store',
+    curSub: '{p} · {k} · until day {d}', noRenew: ' · no renewal', nothing: 'Nothing', endsOff: 'subscription ends, auto-renew is off', more: ', {n} more',
+    billsT: 'Charges', storeT: 'Store', journalAria: 'Journal', journalT: 'What happened', verified: 'verified', forecast: 'forecast',
+    howT: 'Plan switching and offers', howOffT: 'Offers and switching',
+    howLead: 'All products a user can switch between sit in one <b>subscription group</b>; a user has only one active subscription per group. Each product has a <b>level</b>: level 1 is the highest (usually the most expensive or the most features). The level decides what happens when the user switches.',
+    howCols: ['Switch', 'When it takes effect', 'Payment at the switch'],
+    howRows: [
+      ['<b>Upgrade</b><span>to a higher level</span>', '<em class="g">Immediately</em>', 'Full price of the new product; unused days of the current one are refunded'],
+      ['<b>Downgrade</b><span>to a lower level</span>', '<em class="o">At the next renewal</em> — the current period runs to its end', 'No charge'],
+      ['<b>Crossgrade</b><span>same level, same duration</span>', '<em class="g">Immediately</em>', 'Same as upgrade'],
+      ['<b>Crossgrade</b><span>same level, different duration</span>', '<em class="o">At the next renewal</em>', 'No charge'],
+    ],
+    howList: [
+      '<b>Introductory offer</b> (free trial or discounted start) — only for new subscribers, <b>once per group</b>. It applies automatically on the first purchase.',
+      '<b>Promotional offers and offer codes</b> never cut the current period short: they start <b>from the next period</b>. A new subscriber gets the free trial first, then the offer.',
+      '<b>One slot for the next period</b>: Apple remembers one “next product + offer”. Every new purchase overwrites it — there is no queue, the last one wins.',
+      '<b>A period is never interrupted</b>, except by an upgrade or a same-duration crossgrade.',
+      '<b>Free trial ≠ free promo</b> — they behave differently on upgrade:<br>· <b>Upgrade during a free trial</b> — the product switches right away, but the trial runs to its end; the charge comes after it.<br>· <b>Upgrade during a free promo</b> — the promo is cut short, the new plan starts and is charged right away; the rest of the free period is lost.<br>· <b>New promo on the same plan, or a downgrade</b> — both the trial and the promo run to their end; the new one starts at renewal.',
+      '<b>Refunds are pro rata</b> to what was actually paid for the current period (the promo price if a promo was running).',
+      '<b>Turning off auto-renew</b> keeps access until the end of the paid period.',
+    ],
+    casesT: 'What we want and how to do it',
+    casesLead: '<b>Promotional offers</b> are shown on our own screen in the app. <b>Offer codes</b> are entered <b>in Apple’s window</b>: in the app, in the App Store or via a link.',
+    casesRows: [
+      ['New subscribers — a trial and a discount, often both at once', 'Only with an offer code.'],
+      ['Change the discount % and trial length depending on a code', 'Not on the fly. We prepare promotional offers in advance, the backend picks one by conditions, we show it in our UI. Or offer codes in Apple’s window. The price is a fixed amount, not a percentage.'],
+      ['Same discounts for returning users, with or without a trial', 'Promotional offers (our UI) or offer codes.'],
+      ['Set to Expire: still active but auto-renew is off — give a discount and turn auto-renew back on', 'Promotional offers (our UI) or offer codes.'],
+      ['Upgrades and downgrades with a discount', 'See the “Plan switching and offers” table above.'],
+      ['Users on a trial now, especially if they already cancelled', 'A promotional offer (our UI) or an offer code.'],
+    ],
+    hypT: 'Hypotheses & checks', evidence: 'Evidence:', hypOk: '{n} verified', hypGuess: '{n} forecast',
+    showAll: 'Show all ({n})', showLess: 'Show less', forecastSub: 'Forecast — if you do nothing',
+    logEarlier: p => `${p.n} earlier ${plEn(p.n, 'event', 'events')}`, logEmpty: 'Nothing purchased yet. Press “Buy” on any product.',
+    billEarlier: '{n} earlier', billEmpty: 'No charges yet. A free trial costs nothing.',
+    totPaid: 'Charged', totRet: 'Refunded', approx: 'approx.', approxTip: 'Approximate: Apple calculates the pro-rata refund itself (exact days and its own rounding); the real amount may differ slightly.', totNet: 'Net', totFc: 'Forecast · to day {d}', totFcTip: 'If you do nothing, forecast up to day {d}',
+    whyPurchase: 'Purchase', whyRenewal: 'Renewal', whyChange: 'Renewal, product change', whyUpgrade: 'Upgrade', whyCrossgrade: 'Crossgrade', whyRefund: 'Refund for unused days',
+    refundWhat: '{p} · paid {a} for the period', introUpfront: 'introductory offer, pay up front', introPayg: 'introductory offer, pay as you go',
+    promoOf: 'promotional offer {id}', codeOf: 'offer code {id}', regular: 'regular price', regularPrice: 'regular price {a}',
+    offPromo: 'promo {id}', offCode: 'code {id}', atRegular: ' at regular price',
+    kTrialFree: 'free trial', kTrialPaid: 'intro offer', kNone: 'no subscription',
+    sFree: 'free', sTrial: 'trial', sTrialCont: 'same trial continues', sIntro: 'intro', sCode: 'code', sPromo: 'promo', sRegular: 'regular', sNone: 'none',
+    tipDays: 'days {a}–{b}', tipFc: ' · forecast', pinDay: 'Day {d}: ', actBuy: 'buy {p}', actCancel: 'turn off auto-renew', chgTip: 'day {d}: {a} {p}',
+    noChange: 'no change', wontStart: 'won’t start: {p}', accessUntil: 'access until day {d}', immediately: 'now', fromDay: 'from day {d}', replaces: 'replaces {p}',
+    payNow: 'charged {a} now', payNone: 'no charge now', refundNow: 'refund {a}', nextCharge: ' · next charge: day {d}, {a}.', noMore: ' · no further charges.',
+    // engine log
+    mEnded: 'Subscription {p} ended: auto-renew was off.',
+    mRenewOffer: 'Renewal: {p} started, {off} — {terms}.', mRenewRegular: 'Renewal: {p} started at regular price {a}.',
+    mRenewCont: 'Renewal: {what} continues, periods left: {n}.', introOffer: 'introductory offer',
+    mIntroEnd: 'Introductory offer ended: {p} at regular price {a}.', mOfferEnd: 'Offer ended: {p} at regular price {a}.',
+    mBurn: p => ` The remaining ${p.n} ${plEn(p.n, 'period', 'periods')} of the current offer are forfeited.`,
+    mPend: '{desc} — {why}, from day {d}.', mPendRep: ' Replaces the scheduled: {prev}.',
+    mAlreadyOff: 'Auto-renew is already off.', mNothingCancel: 'Nothing to cancel: no subscription.',
+    mCancel: 'Auto-renew turned off. Access until day {d}.', mCancelPend: 'Auto-renew turned off. Access until day {d}; the scheduled {p} will not start.',
+    mSkip: 'Step skipped: the product or offer was deleted.',
+    mBuyIntro: 'Purchase {p}: new subscriber, {intro} started.', introFreeL: 'a {d} free trial', introPaidL: 'introductory offer {terms}',
+    ilFree: '{d} free trial', ilPaid: 'intro {terms}', iThenRegular: '{il}, then regular price', iThen: '{il}, then {terms}',
+    mDeferred: 'Offer {o} deferred until the introductory period ends, from day {d}.',
+    mBuyOffer: 'Purchase {p}, {off}: effective immediately, {terms}.', mIntroUsed: ' The group’s introductory offer was already used.',
+    mBuyRegular: 'Purchase {p} at regular price {a}.', mNoIntro: ' No introductory offer: already used in this group.',
+    mReenable: 'The purchase turned auto-renew back on.',
+    mReselect: 'Current {p} chosen again: scheduled {prev} cancelled, {p} renews at regular price.',
+    mAlready: 'Already subscribed to {p}; nothing changes.',
+    whySame: 'same product, from the next renewal', howUp: 'Upgrade', howCross: 'Crossgrade (same level and duration)',
+    iTrialSwitch: 'product switches, free until day {d}', iThenTerms: ', then {terms}', iRefund: ', refund {a}',
+    mTrialUp: '{how} to {p}: product switched immediately, the free period continues until day {d}.', mOfferAfter: ' Offer {o} starts after it.',
+    mPaidUp: '{how} to {p}: immediately{rest}.', mPaidOff: ', {off} ({terms})', mPaidCharge: ', charged {a}', mPaidRefund: ', refund {a} for the rest of {c}',
+    whyCrossDur: 'same level, different duration: from the next renewal', whyDown: 'downgrade, from the next renewal',
+    // offer terms + durations
+    tFree: 'free for {d}', tPayg: '{a} / {per}', tUpfront: '{a} for {d}', tNone: 'none', tPeriod: 'period',
+    dur: { 3: '3 days', 7: '1 week', 14: '2 weeks', 30: '1 month', 60: '2 months', 90: '3 months', 180: '6 months', 365: '1 year' },
+    durA: { 3: '3 days', 7: '1 week', 14: '2 weeks', 30: '1 month', 60: '2 months', 90: '3 months', 180: '6 months', 365: '1 year' },
+    durS: { 3: '3 days', 7: 'week', 14: '2 weeks', 30: 'month', 60: '2 months', 90: '3 months', 180: '6 months', 365: 'year' },
+    durN: p => `${p.n} ${plEn(+p.n, 'day', 'days')}`,
+    // store + editor
+    products: p => `${p.n} ${plEn(p.n, 'product', 'products')}`, newProduct: 'New product', dndHint: 'Drag a product by its handle to another level: higher level = upgrade (immediate), lower = downgrade (at renewal), same level = crossgrade.', level: 'Level {lv}', lvTop: ' · highest', lvBottom: ' · lowest', lvCross: ' · crossgrade',
+    newLevel: 'New level', newLevelTop: 'New level — above all', newLevelBottom: 'New level — below all', dragLevel: 'level {n}',
+    gripAria: 'Drag {p} to another level', gripTip: 'Drag to a level', gripL: 'Level', gearAria: 'Configure {p}', gearTip: 'Configure',
+    subscribedHere: 'you are subscribed to this product', current: 'Current', buy: 'Buy', apply: 'Apply',
+    gIntro: 'Introductory offer', gPromo: 'Promotional offers', gCode: 'Offer codes', none: 'none', introRow: 'Introductory offer',
+    introNotEligible: 'not eligible: subscribed before', introAuto: 'applies automatically on first purchase',
+    fId: 'Product ID', fLevel: 'Level', fPeriod: 'Period', fPrice: 'Price', durAria: 'Duration', modeAria: 'Payment type',
+    perPrice: 'Price per period', cycles: 'Number of periods', times: 'periods', conjFor: 'for', conjForA: 'for',
+    mNone: 'None', mFree: 'Free', mPayg: 'Pay as you go', mUpfront: 'Pay up front',
+    mNoneD: 'No introductory offer.', mFreeD: 'A free period of the given length.', mPaygD: 'A reduced price for each billing period, N periods in a row.', mUpfrontD: 'One price for the whole duration, paid at once.',
+    edit: 'Edit', editX: 'Edit {id}', done: 'Done', perX: 'per {per}', notSet: 'not set — tap ✎ to add', productSettings: 'Product settings',
+    offerId: 'Offer ID', del: 'Delete', delX: 'Delete {id}', addPromo: 'Add promotional offer', addCode: 'Add offer code', applyNow: 'Changes apply immediately', delProduct: 'Delete product',
+    autoRenew: 'Auto-renew', turnOff: 'Turn off',
+    hyp: [
+      ['One scheduled change', 'One product and one offer can be scheduled for the next period. A new purchase replaces them; there is no queue.', 'test_1week → promo_test_expensive → promo_test_cheap bought back-to-back: only the last one applied next period; code_test_cheap → code_test_expensive → code_test_cheap: the last one won. Two downgrades in a row: on test_1week bought test_3month_no_trial, then test_1month_no_trial → only test_1month_no_trial is scheduled for renewal. Downgrade, then a promo on the current plan: after test_1month_no_trial bought promo_test_cheap on test_1week → the downgrade was cancelled, renewal on test_1week at $0.99.'],
+      ['The current period is never interrupted', 'A trial, promotional or regular period always runs to its end.', 'a promo bought during a trial, a promo and a regular period started only at the next renewal.'],
+      ['Trial first', 'A new subscriber buying with a promotional offer or offer code gets the product’s free trial first; the offer starts after it.', 'new user, test_1week + promo: the 3-day trial came first, then the promo.'],
+      ['One trial per group', 'After the first trial, other products in the group no longer offer it.', 'after the trial on test_3month, test_1week gave no trial.'],
+      ['Buying the current product again cancels the pending change', 'Re-purchasing the active product clears the scheduled product and offer; it renews as is.', 'a re-purchase of the active product cleared the scheduled product/offer.'],
+      ['A promo bought during an active promo applies next period', 'The running promotional period finishes; the new offer starts at the next renewal.', 'test_1week → promo_test_expensive; while it ran, promo_test_cheap → the cheap one started at the next renewal, then the regular price. Same with a free promo: during the free promo_test month (15:05) bought promo_test_cheap → the free month ran to its end, $0.99 was charged only at renewal (15:10).'],
+      ['Downgrade', 'From the next renewal, together with the offer; nothing is charged or refunded now.', 'during a trial and during a paid period: on test_3month_no_trial ($9.99) bought test_1month_no_trial at 10:50 → only the renewal preference changed, no charge, no refund → at 11:00 it renewed as test_1month_no_trial for $4.99.'],
+      ['Upgrade during a trial', 'The product switches immediately, the trial continues, and the offer starts after it.', 'test_1week trial → bought test_3month: the product switched immediately, the trial ran to its end, then the offer.'],
+      ['Upgrade during a paid period', 'Immediately: a new period starts at the moment of upgrade, the full price of the new product (or its promo price, if bought with an offer) is charged now, and the unused part of the current period is refunded pro rata.', '1 month $4.99 → 3 months $9.99: the 3-month period started right away, $9.99 charged, the month’s revenue became $0.40 (the rest refunded). With a promo: test_1week $9.99 → test_3month + promo_test_3month_cheap — test_3month started immediately, $3.99 (promo price) charged right away.'],
+      ['Upgrade during a discount', 'The refund is based on the amount actually paid for the current period (the promotional price, not the regular one).', 'test_1week promo period at $0.99/week → upgrade to test_3month 6 seconds after it started: $0.03 of the $0.99 remained (6 s of a ~3-minute sandbox week ≈ 3%), the rest refunded; test_3month $24.99 charged immediately.'],
+      ['Same level (crossgrade)', 'Same duration — immediately, like an upgrade: charge plus pro-rata refund. Different duration — from the next renewal, like a downgrade.', 'all on one level: test_1month_no_trial → 1m (both 1 month) switched immediately, the first month’s revenue was reduced (refund); then 1m → test_3month_no_trial only changed the renewal preference, and $9.99 was charged at the end of the month.'],
+      ['Multi-period promotional offer', 'If a new offer is scheduled, the remaining periods of the current one are forfeited.', 'promo_test_multi ($2.99 a week, 3 weeks): in week one (15:33) bought promo_test_cheap → at renewal (15:36) $0.99 was charged for promo_test_cheap, the two remaining multi weeks were lost.'],
+      ['Upgrade during a paid introductory offer', 'A paid introductory offer (e.g. $0.99 for the first month) behaves like a regular paid period on upgrade: it ends immediately, the unused part is refunded, and the new product starts and is charged now. A free trial, by contrast, runs to its end. Like a free trial, it comes first: a promotional offer bought during it starts after it.', 'test_1week with a $0.99 first-month intro → a minute later test_3month + promo_test_3month_cheap: test_1week ended at the upgrade, $0.05 of its revenue remained (the rest refunded), $3.99 promo price charged immediately. Separately: test_1week intro $0.99 + promo_test_cheap bought right after — the full intro month ($0.99) ran first, then a renewal at the promo price.'],
+      ['Upgrade during a free promotional offer', 'A free promotional offer ends immediately on upgrade — unlike a free trial, which runs to the end. The new plan starts and is charged now, nothing is refunded since nothing was paid.', 'test_1week: $0.99 intro → renewal into the free promo_test (14:55) → a minute later test_3month + promo_test_3month_cheap: $3.99 charged right away (14:56), test_3month became current, the free month was cut short.'],
+    ],
+  },
+  ru: {
+    tabsAria: 'Разделы', tabSim: 'Симулятор', tabGuide: 'Как это работает', tabSimS: 'Симулятор', tabGuideS: 'Справка',
+    guideT: 'Как работают подписки Apple',
+    guideLead: 'Автовозобновляемые подписки Apple: что происходит при апгрейде, даунгрейде и кроссгрейде, как работают вводные и промо-предложения и коды, как собрать типовые бизнес-сценарии и какие правила мы проверили в песочнице. <a href="#simulator">Попробовать в симуляторе →</a>',
+    appTitle: 'Симулятор подписок Apple', metaDesc: 'Интерактивный симулятор автовозобновляемых подписок Apple App Store: апгрейд, даунгрейд, кроссгрейд, вводные и промо-предложения, коды, списания и возвраты.',
+    langAria: 'Язык', newUserSr: 'Новый пользователь', userAria: 'Тип пользователя', userNew: 'Новый клиент', userOld: 'Бывший клиент',
+    userNewTip: 'Ещё не подписывался в этой группе: получит вводное предложение', userOldTip: 'Уже подписывался: вводное ему не положено',
+    restart: 'Начать заново', restartAria: 'Начать заново (сценарий)', restartTip: 'Начать заново: очистить сценарий',
+    resetAll: 'Сбросить всё', resetAllAria: 'Сбросить всё (тарифы тоже)', resetAllTip: 'Сбросить всё: тарифы, предложения и сценарий',
+    playerAria: 'Лента подписки', undo: 'Отменить последнее', prevEv: 'Предыдущее событие', nextEv: 'Следующее событие', speedAria: 'Скорость', scrubAria: 'Перемотка времени',
+    play: 'Воспроизвести', pause: 'Пауза', sched: 'Запланирован · с дня {d}', schedWhat: 'заменит {c} со следующего продления', schedCancel: 'Отменить', schedCancelAria: 'Отменить запланированную смену (купить {c} снова)', schedShort: 'запланировано',
+    lgTrial: 'пробный', lgPromo: 'промо', lgCode: 'код', lgRegular: 'обычная цена', lgForecast: 'прогноз', lgCharge: 'списание', lgRefund: 'возврат',
+    hint0: 'Предпросмотр: наведи на действие в магазине', ifPressed: 'Если нажать:', nothingChanges: 'Ничего не изменится.', cutRight: ' Действия правее курсора будут удалены.',
+    buyFirst: 'Сначала купи какой-нибудь тариф — появится лента.', resetDone: 'Всё сброшено: тарифы, предложения и сценарий — как в примере.',
+    nTrialFree: 'Пробный бесплатно', nIntro: '{a} · вводное', nRegular: '{a} · обычная цена', nUntil: ' · до дня {d}', nReplaces: '← заменит {p}',
+    miniAria: 'Мини-плеер', nextShort: 'Далее', nowL: 'Сейчас', nextL: 'Следующий период', day: 'День {d}', dayL: 'день {d}', free: 'Бесплатно', noSub: 'Нет подписки', buyInStore: 'Купи тариф в магазине',
+    curSub: '{p} · {k} · до дня {d}', noRenew: ' · без продления', nothing: 'Ничего', endsOff: 'подписка закончится, автопродление выключено', more: ', ещё {n}',
+    billsT: 'Списания', storeT: 'Магазин', journalAria: 'Журнал', journalT: 'Что произошло', verified: 'проверено', forecast: 'прогноз',
+    howT: 'Смена тарифа и предложения', howOffT: 'Предложения и переключения',
+    howLead: 'Все тарифы, между которыми можно переключаться, лежат в одной <b>группе подписок</b>; у пользователя в группе всегда одна активная подписка. У каждого тарифа есть <b>уровень</b>: 1 — самый высокий (обычно самый дорогой или с бо́льшими возможностями). От уровня зависит, что произойдёт при смене тарифа.',
+    howCols: ['Смена тарифа', 'Когда сработает', 'Оплата при смене'],
+    howRows: [
+      ['<b>Апгрейд</b><span>на уровень выше</span>', '<em class="g">Сразу</em>', 'Полная цена нового тарифа; за неиспользованные дни текущего — возврат'],
+      ['<b>Даунгрейд</b><span>на уровень ниже</span>', '<em class="o">Со следующего продления</em> — текущий период дорабатывает до конца', 'Не списывается'],
+      ['<b>Кроссгрейд</b><span>тот же уровень, та же длительность</span>', '<em class="g">Сразу</em>', 'Как при апгрейде'],
+      ['<b>Кроссгрейд</b><span>тот же уровень, другая длительность</span>', '<em class="o">Со следующего продления</em>', 'Не списывается'],
+    ],
+    howList: [
+      '<b>Вводное предложение</b> (бесплатный пробный период или скидка на старте) — только для новых подписчиков, <b>одно на группу</b>. Применяется само при первой покупке.',
+      '<b>Промо-предложения и коды</b> никогда не обрывают текущий период: они начинаются <b>со следующего периода</b>. Новый подписчик сначала получает пробный период, потом предложение.',
+      '<b>Один слот на следующий период</b>: Apple помнит одну пару «следующий тариф + предложение». Каждая новая покупка её перезаписывает — очереди нет, побеждает последняя.',
+      '<b>Период не прерывается</b>, кроме апгрейда и кроссгрейда с той же длительностью.',
+      '<b>Бесплатный пробный ≠ бесплатное промо</b> — при апгрейде они ведут себя по-разному:<br>· <b>Апгрейд во время бесплатного пробного</b> — тариф меняется сразу, но пробный дорабатывает до конца; списание — после него.<br>· <b>Апгрейд во время бесплатного промо</b> — промо обрывается, новый тариф начинается и списывается сразу; остаток бесплатного периода сгорает.<br>· <b>Новое промо на тот же тариф или даунгрейд</b> — и пробный, и промо дорабатывают до конца; новое начинается при продлении.',
+      '<b>Возврат пропорциональный</b> — от суммы, реально заплаченной за текущий период (цена промо, если шло промо).',
+      '<b>Отключение автопродления</b> — доступ сохраняется до конца оплаченного периода.',
+    ],
+    casesT: 'Что хотим и как это сделать',
+    casesLead: '<b>Промо-предложения</b> показываем на своём экране в приложении. <b>Оффер-коды</b> пользователь вводит <b>в окне Apple</b>: в приложении, в App Store или по ссылке.',
+    casesRows: [
+      ['Новым подписчикам — пробный период и скидку, часто одновременно', 'Только через оффер-код.'],
+      ['Менять процент скидки и длину пробного периода в зависимости от кода', 'На лету нельзя. Заранее готовим промо-предложения, бэкенд выбирает нужное по условиям, показываем в нашем UI. Или оффер-коды в окне Apple. Цена задаётся не в процентах, а фиксированной суммой.'],
+      ['Те же скидки вернувшимся, с пробным периодом или без', 'Промо-предложения (наш UI) или оффер-коды.'],
+      ['Set to Expire: ещё активны, но отменили автопродление — дать скидку и заодно вернуть автопродление', 'Промо-предложения (наш UI) или оффер-коды.'],
+      ['Апгрейды и даунгрейды со скидкой', 'По таблице «Смена тарифа и предложения» выше.'],
+      ['Тем, кто сейчас на пробном периоде, особенно если уже отменил', 'Промо-предложение (наш UI) или оффер-код.'],
+    ],
+    hypT: 'Гипотезы и проверки', evidence: 'Проверено:', hypOk: '{n} проверено', hypGuess: '{n} прогноз',
+    showAll: 'Показать все ({n})', showLess: 'Свернуть', forecastSub: 'Прогноз — если ничего не делать',
+    logEarlier: p => `ещё ${p.n} ${plRu(p.n, ['событие', 'события', 'событий'])} раньше`, logEmpty: 'Пока ничего не куплено. Нажми «Купить» у любого тарифа.',
+    billEarlier: 'ещё {n} раньше', billEmpty: 'Списаний пока нет. Бесплатный пробный период ничего не стоит.',
+    totPaid: 'Списано', totRet: 'Возвращено', approx: 'примерно', approxTip: 'Примерно: пропорциональный возврат Apple считает сама (по точным дням и своим округлениям), реальная сумма может немного отличаться.', totNet: 'Нетто', totFc: 'Прогноз · до дня {d}', totFcTip: 'Если ничего не делать, по прогнозу до дня {d}',
+    whyPurchase: 'Покупка', whyRenewal: 'Продление', whyChange: 'Продление, смена тарифа', whyUpgrade: 'Апгрейд', whyCrossgrade: 'Кроссгрейд', whyRefund: 'Возврат за неиспользованные дни',
+    refundWhat: '{p} · за период оплачено {a}', introUpfront: 'вводное, разово', introPayg: 'вводное, со скидкой',
+    promoOf: 'промо {id}', codeOf: 'код {id}', regular: 'обычная цена', regularPrice: 'обычная цена {a}',
+    offPromo: 'промо {id}', offCode: 'код {id}', atRegular: ' по обычной цене',
+    kTrialFree: 'пробный', kTrialPaid: 'вводное', kNone: 'нет подписки',
+    sFree: 'бесплатно', sTrial: 'пробный', sTrialCont: 'тот же пробный продолжается', sIntro: 'вводное', sCode: 'код', sPromo: 'промо', sRegular: 'обычная', sNone: 'нет подписки',
+    tipDays: 'дни {a}–{b}', tipFc: ' · прогноз', pinDay: 'День {d}: ', actBuy: 'купить {p}', actCancel: 'выключить продление', chgTip: 'день {d}: {a} {p}',
+    noChange: 'ничего не изменит', wontStart: 'не начнётся: {p}', accessUntil: 'доступ до дня {d}', immediately: 'сразу', fromDay: 'с дня {d}', replaces: 'заменит {p}',
+    payNow: 'спишут {a} сейчас', payNone: 'сейчас ничего не спишут', refundNow: 'вернут {a}', nextCharge: ' · следующее списание: день {d}, {a}.', noMore: ' · дальше списаний нет.',
+    mEnded: 'Подписка {p} закончилась: автопродление было выключено.',
+    mRenewOffer: 'Продление: начался {p}, {off} — {terms}.', mRenewRegular: 'Продление: начался {p} по обычной цене {a}.',
+    mRenewCont: 'Продление: продолжается {what}, осталось периодов: {n}.', introOffer: 'вводное предложение',
+    mIntroEnd: 'Вводное предложение закончилось: {p} по обычной цене {a}.', mOfferEnd: 'Предложение закончилось: {p} по обычной цене {a}.',
+    mBurn: p => ` Оставшиеся периоды текущего предложения (${p.n}) сгорят.`,
+    mPend: '{desc} — {why}, с дня {d}.', mPendRep: ' Заменяет запланированное: {prev}.',
+    mAlreadyOff: 'Автопродление уже выключено.', mNothingCancel: 'Нечего отменять: подписки нет.',
+    mCancel: 'Автопродление выключено. Доступ до дня {d}.', mCancelPend: 'Автопродление выключено. Доступ до дня {d}, запланированное {p} не начнётся.',
+    mSkip: 'Шаг пропущен: тариф или предложение удалено.',
+    mBuyIntro: 'Покупка {p}: пользователь новый, начался {intro}.', introFreeL: 'пробный период {d}', introPaidL: 'вводное предложение {terms}',
+    ilFree: 'пробный {d}', ilPaid: 'вводное {terms}', iThenRegular: '{il}, потом обычная цена', iThen: '{il}, потом {terms}',
+    mDeferred: 'Предложение {o} отложено до конца вводного периода, с дня {d}.',
+    mBuyOffer: 'Покупка {p}, {off}: действует сразу, {terms}.', mIntroUsed: ' Вводное предложение в группе уже использовано.',
+    mBuyRegular: 'Покупка {p} по обычной цене {a}.', mNoIntro: ' Вводного предложения нет: в группе оно уже использовано.',
+    mReenable: 'Покупка снова включила автопродление.',
+    mReselect: 'Снова выбран текущий {p}: запланированное {prev} отменено, продлится {p} по обычной цене.',
+    mAlready: 'Уже подписан на {p}, ничего не меняется.',
+    whySame: 'тот же тариф, со следующего продления', howUp: 'Апгрейд', howCross: 'Смена на тот же уровень и длительность',
+    iTrialSwitch: 'тариф сменится, бесплатно до дня {d}', iThenTerms: ', потом {terms}', iRefund: ', возврат {a}',
+    mTrialUp: '{how} на {p}: тариф сменился сразу, бесплатный период продолжается до дня {d}.', mOfferAfter: ' Предложение {o} начнётся после него.',
+    mPaidUp: '{how} на {p}: сразу{rest}.', mPaidOff: ', {off} ({terms})', mPaidCharge: ', списание {a}', mPaidRefund: ', возврат {a} за остаток {c}',
+    whyCrossDur: 'тот же уровень, другая длительность: со следующего продления', whyDown: 'даунгрейд, со следующего продления',
+    tFree: 'бесплатно на {d}', tPayg: '{a} / {per}', tUpfront: '{a} за {d}', tNone: 'нет', tPeriod: 'период',
+    dur: { 3: '3 дня', 7: '1 неделя', 14: '2 недели', 30: '1 месяц', 60: '2 месяца', 90: '3 месяца', 180: '6 месяцев', 365: '1 год' },
+    durA: { 3: '3 дня', 7: '1 неделю', 14: '2 недели', 30: '1 месяц', 60: '2 месяца', 90: '3 месяца', 180: '6 месяцев', 365: '1 год' },
+    durS: { 3: '3 дня', 7: 'неделю', 14: '2 нед.', 30: 'месяц', 60: '2 мес.', 90: '3 мес.', 180: '6 мес.', 365: 'год' },
+    durN: p => `${p.n} ${plRu(+p.n, ['день', 'дня', 'дней'])}`,
+    products: p => `${p.n} ${plRu(p.n, ['тариф', 'тарифа', 'тарифов'])}`, newProduct: 'Новый тариф', dndHint: 'Перетащи тариф за ручку на другой уровень: выше — апгрейд (сразу), ниже — даунгрейд (с продления), тот же уровень — кроссгрейд.', level: 'Уровень {lv}', lvTop: ' · выше', lvBottom: ' · ниже', lvCross: ' · кроссгрейд',
+    newLevel: 'Новый уровень', newLevelTop: 'Новый уровень — выше всех', newLevelBottom: 'Новый уровень — ниже всех', dragLevel: 'уровень {n}',
+    gripAria: 'Перетащить {p} на другой уровень', gripTip: 'Перетащить на уровень', gripL: 'Уровень', gearAria: 'Настроить {p}', gearTip: 'Настроить',
+    subscribedHere: 'вы подписаны на этот тариф', current: 'Текущий', buy: 'Купить', apply: 'Применить',
+    gIntro: 'Вводное', gPromo: 'Промо', gCode: 'Коды', none: 'нет', introRow: 'Вводное предложение',
+    introNotEligible: 'не будет: уже подписывался', introAuto: 'само при первой покупке',
+    fId: 'ID тарифа', fLevel: 'Уровень', fPeriod: 'Период', fPrice: 'Цена', durAria: 'Длительность', modeAria: 'Тип оплаты',
+    perPrice: 'Цена за период', cycles: 'Сколько периодов', times: 'раз', conjFor: 'на', conjForA: 'за',
+    mNone: 'Нет', mFree: 'Бесплатно', mPayg: 'Оплата по факту использования', mUpfront: 'Предоплата',
+    mNoneD: 'Без вводного предложения.', mFreeD: 'Бесплатный период заданной длины.', mPaygD: 'Сниженная цена за каждый период тарифа, N периодов подряд.', mUpfrontD: 'Одна сниженная цена сразу за весь срок.',
+    edit: 'Изменить', editX: 'Изменить {id}', done: 'Готово', perX: 'за {per}', notSet: 'не задано — нажми ✎, чтобы добавить', productSettings: 'Настройки тарифа',
+    offerId: 'ID предложения', del: 'Удалить', delX: 'Удалить {id}', addPromo: 'Добавить промо', addCode: 'Добавить код', applyNow: 'Изменения применяются сразу', delProduct: 'Удалить тариф',
+    autoRenew: 'Автопродление', turnOff: 'Выключить',
+    hyp: [
+      ['Одно запланированное', 'На следующий период запланированы один тариф и одно предложение. Новая покупка заменяет их, очереди нет.', 'test_1week → promo_test_expensive → promo_test_cheap подряд: на следующий период применилось только последнее; code_test_cheap → code_test_expensive → code_test_cheap: победило последнее. Два даунгрейда подряд: на test_1week купили test_3month_no_trial, потом test_1month_no_trial → на продление запланирован только test_1month_no_trial. Даунгрейд, потом промо на текущий тариф: после test_1month_no_trial купили promo_test_cheap на test_1week → даунгрейд отменился, продление на test_1week за $0,99.'],
+      ['Текущий период не прерывается', 'Пробный, промо или обычный период дорабатывает до конца.', 'промо, купленное во время пробного, промо и обычного периода, началось только при продлении.'],
+      ['Сначала пробный период', 'Новый пользователь с промо или кодом сначала получает пробный период тарифа, предложение начинается после него.', 'новый пользователь, test_1week + промо: сначала пробные 3 дня, потом промо.'],
+      ['Один пробный на группу', 'После первого пробного периода другие тарифы группы его уже не дают.', 'после пробного на test_3month тариф test_1week пробного не дал.'],
+      ['Повторная покупка текущего тарифа отменяет запланированное', 'Покупка активного тарифа ещё раз снимает запланированные тариф и предложение — продлится как есть.', 'повторная покупка активного тарифа очистила запланированный тариф/предложение.'],
+      ['Промо во время активного промо — со следующего периода', 'Текущий промо-период дорабатывает, новое предложение начинается при продлении.', 'test_1week → promo_test_expensive; пока оно шло, promo_test_cheap → дешёвое началось при следующем продлении, потом обычная цена. С бесплатным промо так же: во время бесплатного месяца promo_test (15:05) купили promo_test_cheap → бесплатный месяц доработал до конца, $0,99 списали только при продлении (15:10).'],
+      ['Даунгрейд', 'Со следующего продления, вместе с предложением; сейчас ничего не списывают и не возвращают.', 'на пробном и на платном периоде: на test_3month_no_trial ($9,99) в 10:50 купили test_1month_no_trial → изменилось только предпочтение продления, без списания и возврата → в 11:00 продлился test_1month_no_trial за $4,99.'],
+      ['Апгрейд во время пробного', 'Тариф меняется сразу, пробный период продолжается, предложение начинается после него.', 'пробный test_1week → купили test_3month: тариф сменился сразу, пробный доработал до конца, потом предложение.'],
+      ['Апгрейд на платном периоде', 'Сразу: новый период начинается в момент апгрейда, полная цена нового тарифа (или цена промо, если купили с промо) списывается сейчас, за неиспользованную часть текущего периода — пропорциональный возврат.', '1 месяц $4,99 → 3 месяца $9,99: 3-месячный начался сразу, списали $9,99, выручка за месяц стала $0,40 (остальное вернули). С промо: test_1week $9,99 → test_3month + promo_test_3month_cheap — test_3month начался сразу, сразу списали $3,99 (цена промо).'],
+      ['Апгрейд во время скидки', 'Возврат считается от суммы, фактически заплаченной за текущий период (цена промо, а не обычная).', 'промо-период test_1week за $0,99 в неделю → через 6 секунд после его начала апгрейд на test_3month: от $0,99 в выручке осталось $0,03 (6 секунд из ~3-минутной sandbox-недели ≈ 3 %), остальное вернули; test_3month списали сразу, $24,99.'],
+      ['Тот же уровень (кроссгрейд)', 'Та же длительность — сразу, как апгрейд: списание и пропорциональный возврат. Другая длительность — со следующего продления, как даунгрейд.', 'все на одном уровне: test_1month_no_trial → 1m (оба по месяцу) — сразу, выручка первого месяца уменьшилась (возврат); затем 1m → test_3month_no_trial — изменилось только «Changed renewal preference», $9.99 списали в конце месяца.'],
+      ['Многопериодное промо', 'Если запланировать новое предложение, оставшиеся периоды текущего сгорают.', 'promo_test_multi ($2,99 в неделю, 3 недели): в первую неделю (15:33) купили promo_test_cheap → при продлении (15:36) списали $0,99 по promo_test_cheap, две оставшиеся недели мульти пропали.'],
+      ['Апгрейд во время платного вводного', 'Платное вводное (например, $0,99 за первый месяц) при апгрейде ведёт себя как обычный платный период: заканчивается сразу, за неиспользованную часть — возврат, новый тариф начинается и списывается сейчас. Бесплатный пробный, наоборот, дорабатывает до конца. Как и бесплатный, идёт первым: промо, купленное во время него, начинается после него.', 'test_1week с вводным $0,99 за месяц → через минуту test_3month + promo_test_3month_cheap: test_1week закончился в момент апгрейда, в выручке от него осталось $0,05 (остальное вернули), $3,99 по промо списали сразу. Отдельно: вводное test_1week за $0,99 + сразу купленное promo_test_cheap — сначала отработал весь вводный месяц ($0,99), потом продление по цене промо.'],
+      ['Апгрейд во время бесплатного промо', 'Бесплатное промо при апгрейде обрывается сразу — в отличие от бесплатного пробного, который дорабатывает до конца. Новый тариф начинается и списывается сейчас, возврата нет: за бесплатный период ничего не платили.', 'test_1week: вводное $0,99 → продление по бесплатному promo_test (14:55) → через минуту test_3month + promo_test_3month_cheap: $3,99 списали сразу (14:56), test_3month стал текущим, бесплатный месяц оборвался.'],
+    ],
+  },
+};
+// hypothesis status, same order as I18N.*.hyp (true = verified)
+const HYP_OK = [true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+const t = (k, p = {}) => {
+  const v = I18N[lang][k] ?? I18N.en[k] ?? k;
+  return typeof v === 'function' ? v(p) : String(v).replace(/\{(\w+)\}/g, (m, x) => (p[x] ?? m));
+};
+const dec = s => (lang === 'ru' ? s.replace('.', ',') : s);
+const eur = n => (n < 0 ? '−' : '') + '$' + dec(Math.abs(n).toFixed(2));
+const dd = x => dec((Math.round(x * 10) / 10).toString());
+
+const DUR = [3, 7, 14, 30, 60, 90, 180, 365];
+const durL = d => I18N[lang].dur[+d] || t('durN', { n: d });
+// accusative form for "за X" / "на X" (RU display only)
+const durA = d => I18N[lang].durA[+d] || t('durN', { n: d });
+const durS = d => I18N[lang].durS[+d];
+// offer/intro: { mode: 'none'|'free'|'payg'|'upfront', price, dur, cycles }
+const offerLen = (p, o) => o.mode === 'payg' ? +p.days : +o.dur;
+const offerPrice = o => o.mode === 'free' ? 0 : +o.price;
+const offerTerms = (o, pd = o.prod ? ((typeof st !== 'undefined' && st.cat.find(c => c.id === o.prod)) || {}).days : 0) => o.mode === 'free' ? t('tFree', { d: durA(o.dur) }) : o.mode === 'payg' ? t('tPayg', { a: eur(+o.price), per: durS(pd) || t('tPeriod') }) + (+o.cycles > 1 ? ' × ' + o.cycles : '') : o.mode === 'upfront' ? t('tUpfront', { a: eur(+o.price), d: durA(o.dur) }) : t('tNone');
+const hasIntro = p => p.intro && p.intro.mode && p.intro.mode !== 'none';
+
+function simulate(cat, offers, steps, at) {
+  const tr = t; // `t` is the time variable inside the engine
+  const P = id => cat.find(p => p.id === id);
+  const OF = id => offers.find(o => o.id === id);
+  let cur = null, pend = null, introUsed = st.newUser === false, cancel = false, snap = null;
+  const segs = [], log = [], charges = [], info = {};
+  // charge reason: purchase | renewal | change (pending applied at renewal) | upgrade | crossgrade | refund
+  let why = 'purchase', stepNo = null;
+  const say = (t, txt, tag, step) => log.push({ t, txt, tag, step });
+  const offLabel = o => t(o.kind === 'code' ? 'offCode' : 'offPromo', { id: o.id });
+  const desc = p => p.prod + (p.offer ? ' + ' + offLabel(OF(p.offer)) : t('atRegular'));
+  const introL = p => p.intro.mode === 'free' ? t('introFreeL', { d: durL(p.intro.dur) }) : t('introPaidL', { terms: offerTerms(p.intro, p.days) });
+  // kind: 'trial' (вводное), 'offer' (промо/код), 'regular'
+  function start(kind, p, t, o, left) {
+    const def = kind === 'trial' ? p.intro : kind === 'offer' ? o : null;
+    const dur = def ? offerLen(p, def) : +p.days;
+    const price = def ? offerPrice(def) : +p.price;
+    const cyc = def && def.mode === 'payg' ? Math.max(1, +def.cycles) - 1 : 0;
+    cur = { kind, mode: def ? def.mode : 'regular', prod: p.id, offer: o ? o.id : null, okind: o ? o.kind : null, left: left ?? cyc, s: t, e: t + Math.max(dur, 0.01), price };
+    segs.push({ ...cur });
+    if (price > 0) charges.push({ t, amt: price, prod: p.id, offer: o ? o.id : null, okind: o ? o.kind : null, kind, mode: cur.mode, why, step: stepNo });
+  }
+  function renew() {
+    const t = cur.e;
+    stepNo = null; why = pend && pend.prod !== cur.prod ? 'change' : 'renewal';
+    if (cancel) { say(t, tr('mEnded', { p: cur.prod }), 'ok'); cur = null; cancel = false; pend = null; return; }
+    if (pend) {
+      const p = P(pend.prod), o = pend.offer ? OF(pend.offer) : null;
+      pend = null;
+      if (!p) { cur = null; return; }
+      start(o ? 'offer' : 'regular', p, t, o);
+      say(t, o ? tr('mRenewOffer', { p: p.id, off: offLabel(o), terms: offerTerms(o) }) : tr('mRenewRegular', { p: p.id, a: eur(+p.price) }), 'ok');
+    } else if (cur.kind !== 'regular' && cur.left > 0) {
+      const left = cur.left - 1, p = P(cur.prod);
+      start(cur.kind, p, t, cur.offer ? OF(cur.offer) : null, left);
+      say(t, tr('mRenewCont', { what: cur.kind === 'trial' ? tr('introOffer') : offLabel(OF(cur.offer)), n: left }), 'ok');
+    } else {
+      const p = P(cur.prod), was = cur.kind;
+      start('regular', p, t);
+      if (was !== 'regular') say(t, tr(was === 'trial' ? 'mIntroEnd' : 'mOfferEnd', { p: p.id, a: eur(+p.price) }), 'ok');
+    }
+  }
+  const advance = t => { let g = 0; while (cur && cur.e <= t && g++ < 500) renew(); };
+  const takeSnap = () => { snap = { cur: cur && { ...cur }, pend: pend && { ...pend }, cancel }; };
+  function setPend(t, next, why, tag, n) {
+    const prev = pend;
+    const extra = cur.kind !== 'regular' && cur.left > 0 ? tr('mBurn', { n: cur.left }) : '';
+    pend = next;
+    const np = P(next.prod), no = next.offer ? OF(next.offer) : null;
+    info[n] = { when: cur.e, rep: prev ? desc(prev) : '', what: (np.id !== cur.prod ? np.id + ' · ' : '') + (no ? offerTerms(no) : tr('regularPrice', { a: eur(+np.price) })) };
+    say(t, tr('mPend', { desc: desc(next), why, d: dd(cur.e) }) + (prev ? tr('mPendRep', { prev: desc(prev) }) : '') + extra, extra && cur.kind === 'trial' ? 'guess' : tag, n);
+  }
+  steps.forEach((s, i) => {
+    const n = i + 1, t = Math.max(0, +s.day || 0);
+    if (at != null && !snap && t > at) { advance(at); takeSnap(); }
+    advance(t);
+    stepNo = n; why = 'purchase';
+    if (s.act === 'cancel') {
+      if (!cur || cancel) { info[n] = { none: true }; return say(t, tr(cur ? 'mAlreadyOff' : 'mNothingCancel'), '', n); }
+      cancel = true;
+      info[n] = { when: cur.e, cancel: true, rep: pend ? desc(pend) : '' };
+      return say(t, pend ? tr('mCancelPend', { d: dd(cur.e), p: desc(pend) }) : tr('mCancel', { d: dd(cur.e) }), 'ok', n);
+    }
+    const o = s.act === 'offer' ? OF(s.offer) : null;
+    const p = P(o ? o.prod : s.prod);
+    if (!p) { info[n] = { none: true }; return say(t, tr('mSkip'), '', n); }
+    if (!cur) {
+      if (segs.length && segs[segs.length - 1].e < t) segs.push({ kind: 'none', s: segs[segs.length - 1].e, e: t });
+      cancel = false;
+      if (!introUsed && hasIntro(p)) {
+        introUsed = true;
+        start('trial', p, t);
+        say(t, tr('mBuyIntro', { p: p.id, intro: introL(p) }), 'ok', n);
+        const il = p.intro.mode === 'free' ? tr('ilFree', { d: durL(p.intro.dur) }) : tr('ilPaid', { terms: offerTerms(p.intro, p.days) });
+        info[n] = { when: t, what: tr('iThenRegular', { il }) };
+        if (o) { pend = { prod: p.id, offer: o.id }; info[n] = { when: t, what: tr('iThen', { il, terms: offerTerms(o) }) }; say(t, tr('mDeferred', { o: o.id, d: dd(cur.e) }), 'ok', n); }
+        return;
+      }
+      const hadIntro = introUsed;
+      introUsed = true;
+      info[n] = { when: t, what: o ? offerTerms(o) : tr('regularPrice', { a: eur(+p.price) }) };
+      if (o) { start('offer', p, t, o); say(t, tr('mBuyOffer', { p: p.id, off: offLabel(o), terms: offerTerms(o) }) + (hadIntro ? tr('mIntroUsed') : ''), 'guess', n); }
+      else { start('regular', p, t); say(t, tr('mBuyRegular', { p: p.id, a: eur(+p.price) }) + (hadIntro && hasIntro(p) ? tr('mNoIntro') : ''), hadIntro ? 'ok' : '', n); }
+      return;
+    }
+    const c = P(cur.prod) || p;
+    if (cancel) { cancel = false; say(t, tr('mReenable'), 'ok', n); }
+    if (p.id === c.id && !o) {
+      if (pend) { const prev = pend; pend = null; info[n] = { when: cur.e, rep: desc(prev), what: tr('regularPrice', { a: eur(+p.price) }) }; return say(t, tr('mReselect', { p: p.id, prev: desc(prev) }), 'ok', n); }
+      info[n] = { none: true };
+      return say(t, tr('mAlready', { p: p.id }), 'guess', n);
+    }
+    const up = +p.level < +c.level, same = +p.level === +c.level;
+    if (p.id === c.id) return setPend(t, { prod: p.id, offer: o.id }, tr('whySame'), 'ok', n);
+    if (up || (same && +p.days === +c.days)) {
+      const how = tr(up ? 'howUp' : 'howCross');
+      const prev = pend;
+      if (cur.kind === 'trial' && cur.price === 0) {
+        segs[segs.length - 1].e = t;
+        cur = { ...cur, prod: p.id, s: t };
+        segs.push({ ...cur });
+        pend = o ? { prod: p.id, offer: o.id } : null;
+        info[n] = { when: t, rep: prev ? desc(prev) : '', what: tr('iTrialSwitch', { d: dd(cur.e) }) + (o ? tr('iThenTerms', { terms: offerTerms(o) }) : '') };
+        say(t, tr('mTrialUp', { how, p: p.id, d: dd(cur.e) }) + (o ? tr('mOfferAfter', { o: o.id }) : ''), up ? 'ok' : 'guess', n);
+        return;
+      }
+      const span = cur.e - cur.s, refund = span > 0 ? cur.price * (cur.e - t) / span : 0;
+      segs[segs.length - 1].e = t;
+      if (refund > 0.004) charges.push({ t, amt: -refund, prod: c.id, offer: cur.offer, okind: cur.okind, kind: cur.kind, mode: cur.mode, why: 'refund', step: n, paid: cur.price });
+      why = up ? 'upgrade' : 'crossgrade';
+      pend = null;
+      if (o) start('offer', p, t, o); else start('regular', p, t);
+      info[n] = { when: t, rep: prev ? desc(prev) : '', what: (o ? offerTerms(o) : tr('regularPrice', { a: eur(+p.price) })) + (refund > 0.004 ? tr('iRefund', { a: eur(refund) }) : '') };
+      say(t, tr('mPaidUp', { how, p: p.id, rest: (o ? tr('mPaidOff', { off: offLabel(o), terms: offerTerms(o) }) : '') + (cur.price > 0 ? tr('mPaidCharge', { a: eur(cur.price) }) : '') + (refund > 0.004 ? tr('mPaidRefund', { a: eur(refund), c: c.id }) : '') }), 'ok', n);
+      return;
+    }
+    if (same) return setPend(t, { prod: p.id, offer: o ? o.id : null }, tr('whyCrossDur'), 'ok', n);
+    setPend(t, { prod: p.id, offer: o ? o.id : null }, tr('whyDown'), 'ok', n);
+  });
+  if (at != null && !snap) { advance(at); takeSnap(); }
+  let g = 0;
+  while (cur && g++ < 40) {
+    if (cur.kind === 'regular' && !pend && !cancel) break;
+    renew();
+  }
+  if (cur && cur.kind === 'regular' && !cancel) renew();
+  const end = segs.length ? segs[segs.length - 1].e : 0;
+  return { segs, log, charges, info, snap, end, active: !!cur, desc };
+}
+
+
+const kindLabel = g => g.kind === 'trial' ? t(g.mode === 'free' ? 'kTrialFree' : 'kTrialPaid') : g.kind === 'offer' ? t(g.okind === 'code' ? 'offCode' : 'offPromo', { id: g.offer }) : g.kind === 'regular' ? t('regular') : t('kNone');
+const kcls = g => g.kind === 'offer' ? (g.okind === 'code' ? 'k-code' : 'k-promo') : 'k-' + g.kind;
+let R = null, ALL = [], playing = false, raf = 0, lastTs = 0, scrubbing = false, logAll = false, billAll = false;
+
+function layout() {
+  R = simulate(st.cat, st.offers, st.steps, st.now);
+  ALL = R.segs.filter(g => g.e - g.s > 1e-6);
+  const lastE = ALL.length ? ALL[ALL.length - 1].e : 0;
+  if (!R.active) ALL.push({ kind: 'none', s: lastE, e: Math.max(lastE + 30, st.now + 7) });
+}
+const n = () => ALL.length || 1;
+const X = t => {
+  for (let i = 0; i < ALL.length; i++) { const g = ALL[i]; if (t <= g.e) return (i + Math.max(0, t - g.s) / ((g.e - g.s) || 1)) / n() * 100; }
+  return 100;
+};
+const T = p => {
+  if (!ALL.length) return 0;
+  const f = Math.min(Math.max(p, 0), 99.999) / 100 * n(), i = Math.floor(f), g = ALL[i];
+  return g.s + (f - i) * (g.e - g.s);
+};
+
+function preview(step) {
+  const r = simulate(st.cat, st.offers, [...st.steps.filter(s => s.day <= st.now), step], st.now);
+  const k = st.steps.filter(s => s.day <= st.now).length + 1;
+  return { info: r.info[k] || { none: true }, lines: r.log.filter(e => e.step === k), ch: r.charges.filter(c => c.step === k), next: r.charges.find(c => c.t > st.now + 1e-9) };
+}
+const ic = (nm, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${nm}"/></svg>`;
+const badge = inf => {
+  if (inf.none) return `<span class="ef"><span class="e1"><span class="wt">${t('noChange')}</span></span></span>`;
+  if (inf.cancel) return `<span class="ef" title="${inf.rep ? esc(t('wontStart', { p: inf.rep })) : ''}"><span class="e1"><i class="w later">${ic('cal')}${t('accessUntil', { d: dd(inf.when) })}</i></span></span>`;
+  const w = inf.when <= st.now + 1e-9 ? `<i class="w now">${ic('check')}${t('immediately')}</i>` : `<i class="w later">${ic('cal')}${t('fromDay', { d: dd(inf.when) })}</i>`;
+  const full = [inf.what || '', inf.rep ? t('replaces', { p: inf.rep }) : ''].filter(Boolean).join(' · ');
+  return `<span class="ef" title="${esc(full)}"><span class="e1">${w}<span class="wt">${inf.what ? esc(inf.what) : ''}</span></span>${inf.rep ? `<em>${esc(t('replaces', { p: inf.rep }))}</em>` : ''}</span>`;
+};
+
+function drawPlayer() {
+  const x = X(st.now);
+  $('day').textContent = t('day', { d: Math.floor(st.now) });
+  $('head').style.left = x + '%';
+  $('fut') && ($('fut').style.left = x + '%');
+  if (!scrubbing) $('scrub').value = Math.round(x * 10);
+  const s = R.snap, c = s.cur, p = s.pend;
+  // product is the headline (+ period chip); the second line says what happens, in plain words, with the price
+  const two = (amt, sub) => `<span class="nh"><b class="na">${esc(amt)}</b></span><span class="ns" title="${esc(sub)}">${esc(sub || ' ')}</span>`;
+  const prodL = (id, sub, pre = '') => { const pp = st.cat.find(q => q.id === id); return `<span class="nh"><b class="na" title="${esc(id)}">${esc(id)}</b>${pp ? `<span class="npc">${esc(durL(pp.days))}</span>` : ''}</span><span class="ns" title="${esc(pre + sub)}">${pre ? `<span class="nrep">${esc(pre)}</span>` : ''}${esc(sub)}</span>`; };
+  const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+  const offL = (kind, id, price) => { const o = st.offers.find(q => q.id === id); return cap(t(kind === 'code' ? 'offCode' : 'offPromo', { id })) + ' · ' + (o ? offerTerms(o) : eur(price)); };
+  const what = g => g.kind === 'trial' ? (g.price > 0 ? t('nIntro', { a: eur(g.price) }) : t('nTrialFree')) : g.kind === 'offer' ? offL(g.okind, g.offer, g.price) : t('nRegular', { a: eur(g.price) });
+  $('cur').innerHTML = c ? prodL(c.prod, what(c) + t('nUntil', { d: dd(c.e) }) + (s.cancel ? t('noRenew') : '')) : two(t('noSub'), t('buyInStore'));
+  $('curbar').style.width = c ? Math.min(100, Math.max(0, (st.now - c.s) / ((c.e - c.s) || 1) * 100)) + '%' : '0%';
+  $('nowCard').classList.toggle('live', !!c);
+  let nx = two('—', '');
+  if (c && s.cancel) nx = two(t('nothing'), t('endsOff'));
+  else if (c && p) { const o = p.offer && st.offers.find(q => q.id === p.offer), pp = st.cat.find(q => q.id === p.prod); nx = prodL(p.prod, o ? offL(o.kind, o.id, 0) : t('nRegular', { a: eur(+(pp?.price || 0)) }), p.prod !== c.prod ? t('nReplaces', { p: c.prod }) + ' · ' : ''); }
+  else if (c && c.kind === 'offer' && c.left > 0) nx = prodL(c.prod, offL(c.okind, c.offer, c.price) + t('more', { n: c.left }));
+  else if (c) { const pp = st.cat.find(q => q.id === c.prod); nx = prodL(c.prod, t('nRegular', { a: eur(+(pp?.price || 0)) })); }
+  $('next').innerHTML = nx;
+  const icon = playing ? '<svg viewBox="0 0 20 20"><rect x="4.5" y="3.5" width="3.8" height="13" rx="1.2"/><rect x="11.7" y="3.5" width="3.8" height="13" rx="1.2"/></svg>' : '<svg viewBox="0 0 20 20"><path d="M6.5 3.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2a.8.8 0 0 0-1.2.7z"/></svg>';
+  // swap the icon only when the state changes: replacing it every frame swallows clicks while playing
+  [$('play'), $('mPlay')].forEach(b => { const k = (playing ? 'pause' : 'play') + lang; if (b.dataset.k === k) return; b.dataset.k = k; b.innerHTML = icon; b.setAttribute('aria-label', t(playing ? 'pause' : 'play')); });
+  // mini player mirror
+  $('mDay').textContent = $('day').textContent;
+  $('mHead').style.left = x + '%';
+  $('mFut') && ($('mFut').style.left = x + '%');
+  if (!scrubbing) $('mScrub').value = Math.round(x * 10);
+  const nA = $('next').querySelector('.na')?.textContent || '—', nW = c && !s.cancel ? ($('next').querySelector('.ns')?.lastChild?.textContent || '') : '';
+  $('mSum').innerHTML = `${t('nowL')}: <b>${esc(c ? c.prod : t('noSub'))}</b>${c ? ' ' + esc(what(c)) : ''} → ${t('nextShort')}: <b>${esc(nA)}</b>${nW ? ' ' + esc(nW) : ''}${p && c && !s.cancel ? ` <span class="msch">· ${esc(t('schedShort'))}</span>` : ''}`;
+  $('mSum').title = $('mSum').textContent;
+}
+
+// pins merged into non-overlapping bubbles; ruler ticks spaced in px (UI only)
+function drawMarks() {
+  const W = $('track').clientWidth || 600;
+  const pts = st.steps.map((s, i) => ({ i, s, x: X(s.day) / 100 * W })).sort((a, b) => a.x - b.x || a.i - b.i);
+  const cl = [];
+  pts.forEach(p => { const c = cl[cl.length - 1]; if (c && p.x - c.x0 < 26) c.items.push(p); else cl.push({ x0: p.x, items: [p] }); });
+  let right = -99;
+  const actL = q => q.act === 'buy' ? t('actBuy', { p: q.prod }) : q.act === 'offer' ? q.offer : t('actCancel');
+  $('pins').innerHTML = cl.map(c => {
+    const ids = c.items.map(p => p.i + 1).sort((a, b) => a - b);
+    const lab = ids.length > 1 ? ids[0] + '–' + ids[ids.length - 1] : String(ids[0]);
+    const w = Math.max(20, 12 + lab.length * 6.2), xs = c.items.reduce((a, p) => a + p.x, 0) / c.items.length;
+    let cx = Math.max(xs, right + 4 + w / 2, w / 2); cx = Math.min(cx, W - w / 2);
+    right = cx + w / 2;
+    const days = [...new Set(c.items.map(p => dd(p.s.day)))];
+    const tip = t('pinDay', { d: days.join(', ') }) + c.items.map(p => actL(p.s)).join(', ');
+    return `<span class="pin${ids.length > 1 ? ' many' : ''}" style="left:${cx}px;--dx:${(xs - cx).toFixed(1)}px" data-tip="${esc(tip.length > 90 ? tip.slice(0, 88) + '…' : tip)}">${lab}</span>`;
+  }).join('');
+  const cs = R.charges.map(c => ({ c, x: X(c.t) / 100 * W })).sort((a, b) => a.x - b.x);
+  const cc = [];
+  cs.forEach(p => { const c = cc[cc.length - 1]; if (c && p.x - c.x0 < 48) c.items.push(p); else cc.push({ x0: p.x, items: [p] }); });
+  right = -99;
+  $('chg').innerHTML = cc.map(c => {
+    const sum = c.items.reduce((a, p) => a + p.c.amt, 0), many = c.items.length > 1;
+    const lab = eur(sum) + (many ? ' ·' + c.items.length : ''), w = 14 + lab.length * 6.3;
+    const xs = c.items.reduce((a, p) => a + p.x, 0) / c.items.length;
+    let cx = Math.max(xs, right + 4 + w / 2, w / 2); cx = Math.min(cx, W - w / 2);
+    right = cx + w / 2;
+    const rf = c.items.every(p => p.c.amt < 0), fc = c.items.every(p => p.c.t > st.now + 1e-9);
+    const tip = c.items.slice(0, 4).map(p => t('chgTip', { d: dd(p.c.t), a: eur(p.c.amt), p: p.c.prod })).join(' · ') + (c.items.length > 4 ? ' …' : '');
+    return `<span class="chg${rf ? ' rf' : ''}${fc ? ' fc' : ''}" style="left:${cx}px;--dx:${(xs - cx).toFixed(1)}px" data-tip="${esc(tip)}">${lab}</span>`;
+  }).join('');
+  const mW = $('mTrack').clientWidth || W, mcl = [];
+  st.steps.map((q, i) => ({ i, x: X(q.day) / 100 * mW })).sort((a, b) => a.x - b.x).forEach(p => { const c = mcl[mcl.length - 1]; if (c && p.x - c.x0 < 16) c.items.push(p); else mcl.push({ x0: p.x, items: [p] }); });
+  $('mPins').innerHTML = mcl.map(c => { const ids = c.items.map(p => p.i + 1).sort((a, b) => a - b), xs = c.items.reduce((a, p) => a + p.x, 0) / c.items.length; return `<span class="mpin" style="left:${Math.min(Math.max(xs, 7), mW - 7)}px">${ids.length > 1 ? ids[0] + '–' + ids[ids.length - 1] : ids[0]}</span>`; }).join('');
+  const ticks = ALL.map(g => g.s).concat(ALL.length ? [ALL[ALL.length - 1].e] : []);
+  const shown = [];
+  ticks.forEach((t, i) => { const x = i === ticks.length - 1 ? W : X(t) / 100 * W; if (!shown.length || x - shown[shown.length - 1].x >= 44) shown.push({ t, x, last: i === ticks.length - 1 }); });
+  const lt = ticks.length && !shown[shown.length - 1].last ? { t: ticks[ticks.length - 1], x: W, last: true } : null;
+  if (lt) { if (shown.length > 1 && W - shown[shown.length - 1].x < 44) shown.pop(); shown.push(lt); }
+  $('axis').innerHTML = shown.map((s, i) => `<span class="rt${i === 0 ? ' first' : s.last ? ' last' : ''}" style="left:${s.x}px">${dd(s.t)}</span>`).join('');
+}
+
+function drawLog() {
+  const all = R.log.map(e => ({ ...e, f: e.t > st.now + 1e-9 }));
+  const past = all.filter(e => !e.f), fut = all.filter(e => e.f);
+  const ps = logAll ? past : past.slice(-5), fs = logAll ? fut : fut.slice(0, 3);
+  const dot = g => g === 'ok' ? `<i class="sd ok" title="${t('verified')}"></i>` : g === 'guess' ? `<i class="sd guess" title="${t('forecast')}"></i>` : '<i></i>';
+  const grp = (list, f) => { let last = null; return list.map(e => { const d = dd(e.t), h = d !== last ? `<li class="jd${f ? ' jf' : ''}"><span class="d">${esc(t('day', { d }))}</span></li>` : ''; last = d; return h + `<li class="je${f ? ' jf' : ''}"><p>${esc(e.txt)}</p>${dot(e.tag)}</li>`; }).join(''); };
+  const hiddenPast = past.length - ps.length;
+  $('log').innerHTML = all.length ? (hiddenPast ? `<li class="jmore">${t('logEarlier', { n: hiddenPast })}</li>` : '') + grp(ps, false) + (fs.length ? `<li class="jsub">${ic('fwd')}${t('forecastSub')}</li>` + grp(fs, true) : '') : `<li><p class="note">${t('logEmpty')}</p></li>`;
+  $('logCount').textContent = all.length;
+  const more = $('logMore'), canMore = ps.length + fs.length < all.length;
+  more.hidden = !canMore && !logAll;
+  more.textContent = logAll ? t('showLess') : t('showAll', { n: all.length });
+}
+
+const WHY = { purchase: ['whyPurchase', 'bag'], renewal: ['whyRenewal', 'restart'], change: ['whyChange', 'swap'], upgrade: ['whyUpgrade', 'up'], crossgrade: ['whyCrossgrade', 'swap'], refund: ['whyRefund', 'undo'] };
+function drawBills() {
+  const all = R.charges.map(c => ({ ...c, f: c.t > st.now + 1e-9 }));
+  const past = all.filter(c => !c.f), fut = all.filter(c => c.f);
+  const ps = billAll ? past : past.slice(-6), fs = billAll ? fut : fut.slice(0, 3);
+  const what = c => c.why === 'refund' ? t('refundWhat', { p: c.prod, a: eur(c.paid) }) : c.prod + ' · ' + (c.kind === 'trial' ? t(c.mode === 'upfront' ? 'introUpfront' : 'introPayg') : c.okind ? t(c.okind === 'code' ? 'codeOf' : 'promoOf', { id: c.offer }) : t('regular'));
+  const row = c => { const [l, i] = WHY[c.why] || WHY.purchase; return `<li class="bl-row${c.f ? ' bl-f' : ''}${c.amt < 0 ? ' bl-rf' : ''}"><span class="bl-av">${ic(i)}</span><span class="bl-t"><b>${t(l)}${c.why === 'refund' ? '' : ' ' + esc(c.prod)}</b><span title="${esc(what(c))}">${esc(what(c))}</span></span><span class="bl-a"${c.amt < 0 ? ` title="${t('approxTip')}"` : ''}>${c.amt < 0 ? '≈ ' : ''}${eur(c.amt)}</span></li>`; };
+  const grp = (list, f) => { let last = null; return list.map(c => { const d = dd(c.t), h = d !== last ? `<li class="bl-d${f ? ' bl-f' : ''}"><span>${esc(t('day', { d }))}</span></li>` : ''; last = d; return h + row(c); }).join(''); };
+  const hid = past.length - ps.length;
+  $('bills').innerHTML = all.length ? (hid ? `<li class="bl-more">${t('billEarlier', { n: hid })}</li>` : '') + grp(ps, false) + (fs.length ? `<li class="bl-sub">${ic('fwd')}${t('forecastSub')}</li>` + grp(fs, true) : '') : `<li><p class="note">${t('billEmpty')}</p></li>`;
+  const sum = (l, f) => l.filter(f).reduce((a, c) => a + c.amt, 0);
+  const paid = sum(past, c => c.amt > 0), ret = -sum(past, c => c.amt < 0), net = paid - ret, netF = net + sum(fut, () => true);
+  const lastF = fut.length ? fut[fut.length - 1].t : st.now;
+  $('billTot').innerHTML = `<div><span>${t('totPaid')}</span><b>${eur(paid)}</b></div><div class="bl-ret" title="${t('approxTip')}"><span>${t('totRet')}${ret > 0.004 ? ' · ' + t('approx') : ''}</span><b>${ret > 0.004 ? '≈ −' + eur(ret) : eur(0)}</b></div><div${ret > 0.004 ? ` title="${t('approxTip')}"` : ''}><span>${t('totNet')}${ret > 0.004 ? ' · ' + t('approx') : ''}</span><b>${ret > 0.004 ? '≈ ' : ''}${eur(net)}</b></div><div class="bl-fc" title="${t('totFcTip', { d: dd(lastF) })}"><span>${t('totFc', { d: dd(lastF) })}</span><b>${eur(netF)}</b></div>`;
+  $('billCount').textContent = all.length;
+  const more = $('billMore');
+  more.hidden = ps.length + fs.length >= all.length && !billAll;
+  more.textContent = billAll ? t('showLess') : t('showAll', { n: all.length });
+}
+
+function render() {
+  layout();
+  $('track').innerHTML = ALL.map((g, gi) => {
+    const l = X(g.s), w = X(g.e) - l, pg = ALL[gi - 1], ng = ALL[gi + 1];
+    const cont = g.kind === 'trial' && pg && pg.kind === 'trial' && Math.abs(pg.e - g.s) < 1e-6, contd = g.kind === 'trial' && ng && ng.kind === 'trial' && Math.abs(g.e - ng.s) < 1e-6;
+    const price = cont ? g.prod : g.kind === 'none' ? '' : g.price > 0 ? eur(g.price) : t('sFree');
+    const short = cont ? t('sTrialCont') : t(g.kind === 'trial' ? (g.mode === 'free' ? 'sTrial' : 'sIntro') : g.kind === 'offer' ? (g.okind === 'code' ? 'sCode' : 'sPromo') : g.kind === 'regular' ? 'sRegular' : 'sNone');
+    const body = w > 0 ? `<div class="sw">${price ? `<b class="sp${g.price > 0 ? '' : ' free'}"><span class="pl">${esc(price)}</span><span class="ps">$0</span></b>` : ''}<span class="sk">${short}</span></div>` : '';
+    return `<div class="seg ${kcls(g)}${cont ? ' cont' : ''}${contd ? ' contd' : ''}" style="left:${l}%;width:${w}%">${body}</div>`;
+  }).join('') + '<div class="fut" id="fut"></div>';
+  $('mTrack').innerHTML = ALL.map(g => { const l = X(g.s); return `<div class="seg ${kcls(g)}" style="left:${l}%;width:${X(g.e) - l}%"></div>`; }).join('') + '<div class="fut" id="mFut"></div>';
+  drawMarks();
+  drawPlayer();
+
+  const durSel = (id, f, v) => `<select id="${id}" data-f="${f}" aria-label="${t('durAria')}">${DUR.map(d => `<option value="${d}"${+v === d ? ' selected' : ''}>${durL(d)}</option>`).join('')}</select>`;
+  const inp = (id, f, v, step, lab) => `<input id="${id}" data-f="${f}" type="number" min="0" step="${step}" value="${esc(v)}" aria-label="${lab}" inputmode="decimal">`;
+  const fld = (inner, suf) => `<span class="fld">${inner}${suf ? `<span class="u">${suf}</span>` : ''}</span>`;
+  const MODES = { none: [t('mNone'), t('mNoneD')], free: [t('mFree'), t('mFreeD')], payg: [t('mPayg'), t('mPaygD')], upfront: [t('mUpfront'), t('mUpfrontD')] };
+  // sentence editor: [type ▾] [$price] per <period> × [n] periods  /  [type ▾] for [duration ▾]
+  const pop = (inner, cls) => `<span class="fld pop${cls ? ' ' + cls : ''}">${inner}</span>`;
+  const typeSel = (id, f, v, withNone) => pop(`<select id="${id}" data-f="${f}" aria-label="${t('modeAria')}">${(withNone ? ['none'] : []).concat(['free', 'payg', 'upfront']).map(m => `<option value="${m}"${v === m ? ' selected' : ''}>${MODES[m][0]}</option>`).join('')}</select>`, 'ptype');
+  const money = (id, f, v, lab) => `<span class="fld num money"><span class="u">$</span>${inp(id, f, v, 0.01, lab)}</span>`;
+  const sentence = (pre, i, o, pf, pd, withNone) => `<div class="sent">${typeSel(pre + 'm' + i, pf + 'mode', o.mode || 'none', withNone)}${o.mode === 'free' ? `<span class="conj">${t('conjFor')}</span>${pop(durSel(pre + 'd' + i, pf + 'dur', o.dur))}`
+    : o.mode === 'payg' ? `${money(pre + 'p' + i, pf + 'price', o.price, t('perPrice'))}<span class="conj">${t('perX', { per: durS(pd) || t('durN', { n: pd }) })}</span><span class="sg"><span class="conj">×</span><span class="fld num cyc">${inp(pre + 'c' + i, pf + 'cycles', o.cycles, 1, t('cycles'))}</span><span class="conj">${t('times')}</span></span>`
+    : o.mode === 'upfront' ? `${money(pre + 'p' + i, pf + 'price', o.price, t('fPrice'))}<span class="conj">${t('conjForA')}</span>${pop(durSel(pre + 'd' + i, pf + 'dur', o.dur))}` : ''}</div><p class="en">${(MODES[o.mode || 'none'] || MODES.none)[1]}</p>`;
+  // a change already waiting in the next-period slot: orange chip + "Cancel" (= buy the current product again)
+  const SN = R.snap, schedOf = (prod, offer) => SN.cur && SN.pend && !SN.cancel && (offer ? SN.pend.offer === offer : SN.pend.prod === prod && !SN.pend.offer);
+  const schedHtml = () => `<span class="ef"><span class="e1"><span class="wt">${esc(t('schedWhat', { c: SN.cur.prod }))}</span></span></span><span class="schedbox"><span class="curchip sched">${ic('cal')}${esc(t('sched', { d: dd(SN.cur.e) }))}</span><button class="buy schedx" type="button" data-buy="${esc(SN.cur.prod)}" aria-label="${esc(t('schedCancelAria', { c: SN.cur.prod }))}">${t('schedCancel')}</button></span>`;
+  const offs = (id, k) => st.offers.map((o, i) => [o, i]).filter(([o]) => o.prod === id && o.kind === k);
+  const bb = step => badge(preview(step).info);
+  // one row per offer: [apply button: avatar · name/terms · effect] [✎]; the ✎ expands this row into its editor (one at a time)
+  const penBtn = (key, name, open) => `<button class="ib pen" type="button" data-edit="${esc(key)}" aria-expanded="${open}" aria-label="${esc(t('editX', { id: name }))}" data-tip="${t('edit')}">${ic('pen')}</button>`;
+  const orow = (dot, name, terms, eff, off, key, editor) => { const open = editing === key, sch = off && schedOf('', off); if (sch) { eff = schedHtml(); off = ''; } return `<div class="orow${open ? ' open' : ''}"><div class="ohead">${off ? `<button class="buy ob" type="button" data-off="${esc(off)}">` : `<div class="ob info${sch ? ' schedrow' : ''}">`}<i class="dot ${dot}"></i><span class="on"><b>${name}</b>${terms ? `<span class="ot">${terms}</span>` : ''}</span><span class="rc">${eff}${off ? `<span class="aff">${t('apply')}${ic('arrow')}</span>` : ''}</span>${off ? '</button>' : '</div>'}${penBtn(key, name, open)}</div>${open ? editor() : ''}</div>`; };
+  const group = (lab, rows, add) => `<div class="tg"><div class="grp">${lab}${rows || add ? '' : `<span>· ${t('none')}</span>`}</div>${rows ? `<div class="tl">${rows}</div>` : ''}${add || ''}</div>`;
+  const offerEditor = (o, i) => () => `<div class="oed" data-o="${i}"><div class="oed-top"><input class="oname" id="oid${i}" data-f="id" value="${esc(o.id)}" aria-label="${t('offerId')}" spellcheck="false"><button class="ib x" type="button" data-delo="${i}" aria-label="${esc(t('delX', { id: o.id }))}" data-tip="${t('del')}">${ic('trash')}</button><button class="tbtn done" type="button" data-edit="">${t('done')}</button></div>${sentence('o', i, o, '', pdOf(o), false)}</div>`;
+  const offerRows = (pid, list, lab, kind, addKey) => group(lab, list.map(([o, i]) => orow(o.kind, esc(o.id), esc(offerTerms(o)), bb({ day: st.now, act: 'offer', prod: '', offer: o.id }), o.id, 'o:' + o.id, offerEditor(o, i))).join(''), `<button class="addb" type="button" data-addo="${esc(pid)}" data-k="${kind}">${ic('plus')}${t(addKey)}</button>`);
+  const pdOf = o => (st.cat.find(c => c.id === o.prod) || {}).days || 30;
+  const levels = [...new Set(st.cat.map(p => +p.level))].sort((a, b) => a - b);
+  const lvNew = k => `<div class="lvnew" data-ins="${k}">${ic('plus')}${t(k === 0 ? 'newLevelTop' : k === levels.length ? 'newLevelBottom' : 'newLevel')}</div>`;
+  $('rows').innerHTML = `<div class="store-h"><h2 class="sec-h on-page"><b>${t('storeT')}</b><span class="cnt">${t('products', { n: st.cat.length })}</span></h2><button class="gbtn" type="button" id="addp">${ic('plus')}${t('newProduct')}</button></div><p class="dnd-hint">${ic('grip')}<span>${t('dndHint')}</span></p>` + levels.map((lv, k) => `${lvNew(k)}<div class="lvl" data-lv="${lv}"><div class="lvh">${t('level', { lv })}${levels.length > 1 ? (lv === levels[0] ? t('lvTop') : lv === levels[levels.length - 1] ? t('lvBottom') : '') : ''}${st.cat.filter(p => +p.level === lv).length > 1 ? t('lvCross') : ''}</div>${st.cat.map((p, ci) => [p, ci]).filter(([p]) => +p.level === lv).map(([p, ci]) => {
+    const pr = offs(p.id, 'promo'), cd = offs(p.id, 'code');
+    const introEditor = () => `<div class="oed"><div class="oed-top"><span class="oname static">${t('introRow')}</span><button class="tbtn done" type="button" data-edit="">${t('done')}</button></div>${sentence('ci', ci, p.intro || { mode: 'none' }, 'i.', p.days, true)}</div>`;
+    const intro = group(t('gIntro'), orow(hasIntro(p) ? 'trial' : 'trial off', t('introRow'), esc(hasIntro(p) ? offerTerms(p.intro, p.days) : t('notSet')), hasIntro(p) ? `<span class="ef"><span class="e1"><span class="wt">${t(st.newUser === false ? 'introNotEligible' : 'introAuto')}</span></span></span>` : '', '', 'i:' + p.id, introEditor));
+    const open = openSet.has(p.id);
+    return `<article class="tar" data-c="${ci}">
+      <div class="th"><button class="ib grip" type="button" data-drag="${ci}" aria-label="${esc(t('gripAria', { p: p.id }))}" data-tip="${t('gripTip')}">${ic('grip')}<span class="grip-l">${t('gripL')}</span></button><b>${esc(p.id)}</b><span class="chip">${esc(durL(p.days))}</span><span class="amt">${eur(+p.price)}</span><button class="ib gear" type="button" data-gear="${esc(p.id)}" aria-expanded="${open}" aria-label="${esc(t('gearAria', { p: p.id }))}" data-tip="${t('gearTip')}">${ic('sliders')}</button></div>
+      <div class="orow hrow">${(() => { const inf = preview({ day: st.now, act: 'buy', prod: p.id, offer: '' }).info; if (schedOf(p.id, '')) return schedHtml(); return inf.none ? `<span class="ef"><span class="e1"><span class="wt">${t('subscribedHere')}</span></span></span><span class="curchip">${ic('check')}${t('current')}</span>` : badge(inf) + `<button class="buy bbtn" type="button" data-buy="${esc(p.id)}">${ic('bag')}${t('buy')}</button>`; })()}</div>
+      <div class="tree">${intro}${offerRows(p.id, pr, t('gPromo'), 'promo', 'addPromo')}${offerRows(p.id, cd, t('gCode'), 'code', 'addCode')}</div>
+      <details class="edd" data-open="${esc(p.id)}"${open ? ' open' : ''}><summary>${t('gearTip')}</summary>
+        <div class="ed">
+          <div class="eh">${t('productSettings')}</div>
+          <div class="eg">
+            <label class="fl"><span>${t('fId')}</span>${fld(`<input id="cid${ci}" data-f="id" value="${esc(p.id)}" spellcheck="false">`)}</label>
+            <label class="fl"><span>${t('fLevel')}</span>${fld(inp('cl' + ci, 'level', p.level, 1, t('fLevel')))}</label>
+            <label class="fl"><span>${t('fPeriod')}</span>${fld(durSel('cd' + ci, 'days', p.days))}</label>
+            <label class="fl"><span>${t('fPrice')}</span>${fld(inp('cp' + ci, 'price', p.price, 0.01, t('fPrice')), '$')}</label>
+          </div>
+          <div class="efoot"><span>${t('applyNow')}</span><button class="lnk" type="button" data-delc="${ci}">${ic('trash')}${t('delProduct')}</button></div>
+        </div>
+      </details>
+    </article>`;
+  }).join('')}</div>`).join('') + lvNew(levels.length) + (R.snap.cur ? `<div class="orow cancelrow"><span class="cl"><b>${t('autoRenew')}</b>${bb({ day: st.now, act: 'cancel', prod: '', offer: '' })}</span><button class="buy obtn" type="button" data-cancel="1">${ic('off')}${t('turnOff')}</button></div>` : '');
+
+  drawLog();
+  drawBills();
+  $('undo').disabled = !st.hist.length;
+  syncUser();
+
+  save();
+}
+
+const push = () => { st.hist.push(JSON.stringify(st.steps)); if (st.hist.length > 100) st.hist.shift(); };
+const act = step => { push(); st.steps = st.steps.filter(s => s.day <= st.now); st.steps.push(step); render(); };
+const stepOf = b => b.dataset.buy ? { day: st.now, act: 'buy', prod: b.dataset.buy, offer: '' } : b.dataset.off ? { day: st.now, act: 'offer', prod: '', offer: b.dataset.off } : b.dataset.cancel ? { day: st.now, act: 'cancel', prod: '', offer: '' } : null;
+$('rows').addEventListener('click', e => { const b = e.target.closest('.buy'); const s = b && stepOf(b); if (s) act(s); });
+// e.g. "charged $9.99 now, refund $4.59 · next charge: day 90, $29.99."
+const moneyLine = pv => {
+  const pay = pv.ch.filter(c => c.amt > 0).reduce((a, c) => a + c.amt, 0), ret = -pv.ch.filter(c => c.amt < 0).reduce((a, c) => a + c.amt, 0);
+  const now = [pay > 0.004 ? t('payNow', { a: eur(pay) }) : t('payNone'), ret > 0.004 ? t('refundNow', { a: eur(ret) }) : ''].filter(Boolean).join(', ');
+  return now + (pv.next ? t('nextCharge', { d: dd(pv.next.t), a: eur(pv.next.amt) }) : t('noMore'));
+};
+const hint = e => {
+  const r = e.target.closest('.orow'); const b = r && r.querySelector('.buy'); const s = b && stepOf(b); if (!s) return;
+  const pv = preview(s);
+  const cut = st.steps.some(q => q.day > st.now) ? t('cutRight') : '';
+  $('hint').innerHTML = (pv.lines.length ? `<b>${t('ifPressed')}</b> ` + esc(moneyLine(pv)) + ' ' + pv.lines.map(l => esc(l.txt)).join(' ') : esc(t('nothingChanges'))) + esc(cut);
+};
+$('rows').addEventListener('mouseover', hint);
+$('rows').addEventListener('focusin', hint);
+$('rows').addEventListener('mouseleave', () => { $('hint').textContent = t('hint0'); });
+
+let lastRender = 0, speed = 1;
+const setNow = t => {
+  st.now = Math.max(0, t);
+  const before = JSON.stringify(R.snap) + ALL.length;
+  layout();
+  const changed = JSON.stringify(R.snap) + ALL.length !== before, since = performance.now() - lastRender;
+  // while playing, full re-renders are capped so the page stays responsive at high speed
+  if ((changed && (!playing || since > 150)) || since > 400) { lastRender = performance.now(); render(); } else drawPlayer();
+};
+$('scrub').addEventListener('pointerdown', () => { scrubbing = true; });
+$('mScrub').addEventListener('pointerdown', () => { scrubbing = true; });
+$('mScrub').addEventListener('input', e => { playing = false; setNow(T(+e.target.value / 10)); });
+$('mScrub').addEventListener('change', () => render());
+$('mPlay').addEventListener('click', () => $('play').click());
+// mini player shows while the main timeline is out of view (under the app bar)
+// it sits right under the app bar, whose height differs between desktop and mobile (two rows)
+// never in two-column mode (the player is always visible there) and never on the Guide tab
+let miniIO = null, abH = 0, miniEn = null;
+const twoCol = matchMedia('(min-width:1100px)');
+const updateMini = () => {
+  const en = miniEn, on = !!en && tab === 'simulator' && !twoCol.matches && !en.isIntersecting && en.boundingClientRect.top < abH;
+  if ($('mini').classList.contains('on') === on) return;
+  $('mini').classList.toggle('on', on); $('mini').inert = !on; $('mini').setAttribute('aria-hidden', String(!on));
+  if (on) drawMarks();
+};
+const placeMini = () => {
+  const h = Math.round(document.querySelector('.appbar').getBoundingClientRect().height);
+  if (h === abH) return;
+  abH = h; document.documentElement.style.setProperty('--abh', h + 'px'); $('mini').style.top = h + 4 + 'px';
+  if (!('IntersectionObserver' in window)) return;
+  miniIO && miniIO.disconnect();
+  miniIO = new IntersectionObserver(([en]) => { miniEn = en; updateMini(); }, { rootMargin: `-${abH}px 0px 0px 0px` });
+  miniIO.observe($('trk')); // the timeline itself, not the whole panel
+};
+window.addEventListener('resize', placeMini);
+twoCol.addEventListener('change', () => { updateMini(); render(); });
+// mirror the store preview text into the mini bar
+new MutationObserver(() => { $('mHint').innerHTML = $('hint').innerHTML; }).observe($('hint'), { childList: true, characterData: true, subtree: true });
+window.addEventListener('pointerup', () => { if (scrubbing) { scrubbing = false; render(); } });
+window.addEventListener('pointercancel', () => { scrubbing = false; });
+$('scrub').addEventListener('input', e => { playing = false; setNow(T(+e.target.value / 10)); });
+$('scrub').addEventListener('change', () => render());
+const tick = ts => {
+  if (!playing) return;
+  const dt = Math.min(64, ts - (lastTs || ts)); lastTs = ts;
+  const p = X(st.now) + dt * 100 / n() / 2200 * speed;
+  if (p >= 99.9 && !R.active) { playing = false; setNow(T(99.9)); render(); return; }
+  if (st.now > 3000) { playing = false; render(); return; }
+  setNow(T(Math.min(p, 99.9)));
+  raf = requestAnimationFrame(tick);
+};
+$('play').addEventListener('click', () => {
+  if (!ALL.length) { $('hint').textContent = t('buyFirst'); return; }
+  playing = !playing; lastTs = 0; drawPlayer();
+  if (playing) raf = requestAnimationFrame(tick); else { cancelAnimationFrame(raf); render(); }
+});
+$('undo').addEventListener('click', () => { const h = st.hist.pop(); if (h == null) return; st.steps = JSON.parse(h); st.now = Math.min(st.now, Math.max(st.now, ...st.steps.map(s => s.day))); render(); });
+$('resetAll').addEventListener('click', () => { playing = false; cancelAnimationFrame(raf); st = fresh(); openSet.clear(); editing = null; $('newUser').checked = true; $('hint').textContent = t('resetDone'); render(); });
+$('restart').addEventListener('click', () => { push(); playing = false; st.steps = []; st.now = 0; render(); });
+
+// ---- UI-only controls (no engine changes)
+function syncUser() { const on = $('newUser').checked; document.querySelectorAll('#userSeg [data-user]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.user === '1') === on))); }
+$('userSeg').addEventListener('click', e => { const b = e.target.closest('[data-user]'); if (!b) return; const v = b.dataset.user === '1'; if ($('newUser').checked === v) return; $('newUser').checked = v; $('newUser').dispatchEvent(new Event('change', { bubbles: true })); });
+$('speed').addEventListener('click', e => { const b = e.target.closest('[data-speed]'); if (!b) return; speed = +b.dataset.speed; $('speed').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+$('logMore').addEventListener('click', () => { logAll = !logAll; drawLog(); });
+$('billMore').addEventListener('click', () => { billAll = !billAll; drawBills(); });
+let rzT = 0;
+window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (R) drawMarks(); }, 60); });
+const marks = () => [...new Set(ALL.flatMap(g => [g.s, g.e]).concat(st.steps.map(s => +s.day)))].sort((a, b) => a - b);
+const jump = dir => {
+  if (!ALL.length) return;
+  playing = false; cancelAnimationFrame(raf);
+  const m = marks(), t = dir > 0 ? m.find(v => v > st.now + 1e-6) : [...m].reverse().find(v => v < st.now - 1e-6);
+  if (t == null) return;
+  setNow(Math.min(t, T(99.9))); render();
+};
+$('prevEv').addEventListener('click', () => jump(-1));
+$('nextEv').addEventListener('click', () => jump(1));
+const tipEl = $('tip');
+$('scrub').addEventListener('pointermove', e => {
+  if (!ALL.length) return;
+  const r = e.currentTarget.getBoundingClientRect(), pc = Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100));
+  const t = T(pc), g = ALL.find(q => t >= q.s - 1e-9 && t <= q.e + 1e-9) || ALL[ALL.length - 1];
+  const price = g.kind === 'none' ? '' : g.price > 0 ? eur(g.price) : t('sFree');
+  tipEl.innerHTML = `<b>${esc(kindLabel(g))}${price ? ' · ' + esc(price) : ''}</b>${g.prod ? esc(g.prod) + ' · ' : ''}${t('tipDays', { a: dd(g.s), b: dd(g.e) })}${g.s > st.now + 1e-9 ? t('tipFc') : ''}`;
+  const w = $('trk').clientWidth, half = tipEl.offsetWidth / 2, px = Math.min(w - half, Math.max(half, pc / 100 * w));
+  tipEl.style.left = px + 'px'; tipEl.style.top = '26px'; tipEl.classList.add('on');
+});
+$('scrub').addEventListener('pointerleave', () => tipEl.classList.remove('on'));
+$('rows').addEventListener('click', e => {
+  const g = e.target.closest('[data-gear]'); if (!g) return;
+  const d = g.closest('.tar').querySelector('details[data-open]');
+  d.open = !d.open; g.setAttribute('aria-expanded', String(d.open));
+  if (d.open) setTimeout(() => d.querySelector('input,select')?.focus({ preventScroll: true }), 0);
+});
+
+// ---- drag tariffs between levels (pointer events: mouse + touch). Level 1 = highest.
+let drag = null;
+const renumber = () => { const L = [...new Set(st.cat.map(p => +p.level))].sort((a, b) => a - b); st.cat.forEach(p => { p.level = L.indexOf(+p.level) + 1; }); };
+const dragMove = e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag.g.style.transform = `translate(${e.clientX + 14}px,${e.clientY + 10}px)`;
+  const el = document.elementFromPoint(e.clientX, e.clientY), t = el && el.closest('#rows [data-lv],#rows [data-ins]');
+  if (t !== drag.over) { drag.over?.classList.remove('drop-on'); t?.classList.add('drop-on'); drag.over = t; }
+  if (e.clientY < 64) scrollBy(0, -14); else if (e.clientY > innerHeight - 64) scrollBy(0, 14);
+};
+const dragEnd = (e, ok) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { p, over, g, card } = drag;
+  drag = null; g.remove(); card.classList.remove('drag-src'); over?.classList.remove('drop-on'); document.body.classList.remove('dragging');
+  if (!ok || !over) return;
+  const L = [...new Set(st.cat.map(q => +q.level))].sort((a, b) => a - b);
+  if (over.dataset.lv) { if (+over.dataset.lv === +p.level) return; p.level = +over.dataset.lv; }
+  else { const k = +over.dataset.ins; p.level = k === 0 ? L[0] - 0.5 : k >= L.length ? L[L.length - 1] + 0.5 : (L[k - 1] + L[k]) / 2; }
+  renumber(); render();
+};
+$('rows').addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-drag]'); if (!h || e.button > 0) return;
+  e.preventDefault();
+  playing = false; cancelAnimationFrame(raf);
+  const card = h.closest('.tar'), p = st.cat[+h.dataset.drag], g = document.createElement('div');
+  g.className = 'dghost'; g.innerHTML = `${ic('grip')}<b>${esc(p.id)}</b><span>${t('dragLevel', { n: p.level })}</span>`;
+  document.body.append(g); document.body.classList.add('dragging'); card.classList.add('drag-src');
+  drag = { id: e.pointerId, p, g, card, over: null };
+  dragMove(e);
+});
+window.addEventListener('pointermove', dragMove);
+window.addEventListener('pointerup', e => dragEnd(e, true));
+window.addEventListener('pointercancel', e => dragEnd(e, false));
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && drag) dragEnd({ pointerId: drag.id }, false); });
+
+const openSet = new Set();
+// expanded offer row: 'o:<offer id>' | 'i:<product id>' | null (UI only, not persisted)
+let editing = null;
+$('newUser').checked = st.newUser !== false;
+$('newUser').addEventListener('change', e => { st.newUser = e.target.checked; render(); });
+$('rows').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.open) { if (d.open) openSet.add(d.dataset.open); else openSet.delete(d.dataset.open); } }, true);
+$('rows').addEventListener('change', e => {
+  const f = e.target.dataset.f; if (!f) return;
+  const orow = e.target.closest('[data-o]'), crow = e.target.closest('[data-c]');
+  const isO = !!orow, it = isO ? st.offers[+orow.dataset.o] : st.cat[+crow.dataset.c], list = isO ? st.offers : st.cat, v = e.target.value.trim();
+  let o = it, k = f;
+  if (f.startsWith('i.')) { it.intro = it.intro || { mode: 'none', dur: 7, price: 0.99, cycles: 1 }; o = it.intro; k = f.slice(2); }
+  if (k === 'id') {
+    if (v && !list.some(q => q !== it && q.id === v)) {
+      if (isO) { st.steps.forEach(s => { if (s.offer === it.id) s.offer = v; }); if (editing === 'o:' + it.id) editing = 'o:' + v; }
+      else { st.offers.forEach(q => { if (q.prod === it.id) q.prod = v; }); st.steps.forEach(s => { if (s.prod === it.id) s.prod = v; }); if (openSet.delete(it.id)) openSet.add(v); if (editing === 'i:' + it.id) editing = 'i:' + v; }
+      it.id = v;
+    }
+  } else if (k === 'mode') { o.mode = v; o.dur = o.dur || 7; o.price = o.price ?? 0.99; o.cycles = o.cycles || 1; }
+  else o[k] = Math.max(k === 'cycles' || k === 'days' || k === 'level' || k === 'dur' ? 1 : 0, parseFloat(v) || 0);
+  render();
+});
+$('rows').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.edit != null) { editing = b.dataset.edit && editing !== b.dataset.edit ? b.dataset.edit : null; render(); if (editing) setTimeout(() => document.querySelector('.orow.open .oed select, .orow.open .oname')?.focus({ preventScroll: true }), 0); }
+  else if (b.dataset.delo) { if (editing === 'o:' + st.offers[+b.dataset.delo].id) editing = null; st.offers.splice(+b.dataset.delo, 1); render(); }
+  else if (b.dataset.delc) { st.cat.splice(+b.dataset.delc, 1); render(); }
+  else if (b.dataset.addo) { const pid = b.dataset.addo, kd = b.dataset.k; let k = 1; while (st.offers.some(o => o.id === kd + '_' + pid + '_' + k)) k++; st.offers.push({ id: kd + '_' + pid + '_' + k, prod: pid, kind: kd, mode: 'payg', dur: 7, price: 0.99, cycles: 1 }); editing = 'o:' + kd + '_' + pid + '_' + k; render(); }
+  else if (b.id === 'addp') { let k = 1; while (st.cat.some(p => p.id === 'tariff_' + k)) k++; st.cat.push({ id: 'tariff_' + k, level: Math.max(1, ...st.cat.map(p => +p.level)), days: 30, price: 4.99, intro: { mode: 'none', dur: 7, price: 0.99, cycles: 1 } }); openSet.add('tariff_' + k); render(); }
+});
+// ---- static texts + language switch (re-renders, state kept)
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.title = tab === 'guide' ? t('tabGuide') + ' · ' + t('appTitle') : t('appTitle');
+  $('guideLead').innerHTML = t('guideLead');
+  document.querySelector('meta[name=description]').content = t('metaDesc');
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', t(e.dataset.ta)));
+  document.querySelectorAll('[data-tt]').forEach(e => e.setAttribute('title', t(e.dataset.tt)));
+  document.querySelectorAll('[data-tp]').forEach(e => e.setAttribute('data-tip', t(e.dataset.tp)));
+  document.querySelectorAll('#langSeg [data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  $('hint').textContent = t('hint0');
+  { const L = I18N[lang];
+    $('howLead').innerHTML = L.howLead;
+    $('howTbl').innerHTML = `<thead><tr>${L.howCols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${L.howRows.map(r => `<tr>${r.map((c, i) => `<td data-h="${L.howCols[i]}">${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    $('howList').innerHTML = L.howList.map(x => `<li>${x}</li>`).join('');
+    $('casesLead').innerHTML = L.casesLead;
+    $('casesTbl').innerHTML = L.casesRows.map(([q, a]) => `<div><dt>${q}</dt><dd>${a}</dd></div>`).join(''); }
+  const hyp = I18N[lang].hyp, ok = HYP_OK.filter(Boolean).length;
+  $('hypOk').textContent = t('hypOk', { n: ok });
+  $('hypGuess').textContent = t('hypGuess', { n: HYP_OK.length - ok });
+  $('rules').innerHTML = hyp.map(([h, d, ev], i) => { const v = HYP_OK[i], s = t(v ? 'verified' : 'forecast'); return `<li><i class="ri ${v ? 'ok' : 'guess'}" title="${s}" aria-label="${s}"><svg><use href="#i-${v ? 'check' : 'q'}"/></svg></i><div><b>${esc(h)}</b><p>${esc(d)}</p>${ev ? `<p class="ev"><span>${t('evidence')}</span> ${esc(ev)}</p>` : ''}</div></li>`; }).join('');
+}
+$('langSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === lang) return;
+  lang = b.dataset.lang;
+  try { localStorage.setItem(LANG_KEY, lang); } catch (err) {}
+  applyStatic(); render();
+});
+// ---- tabs: #simulator (default) / #guide — shareable, back/forward work; each tab keeps its own scroll position
+const scrollMem = {};
+window.addEventListener('scroll', () => { scrollMem[tab] = scrollY; }, { passive: true });
+const applyTab = first => {
+  const prev = tab;
+  tab = location.hash === '#guide' ? 'guide' : 'simulator';
+  document.body.dataset.tab = tab;
+  $('vSim').hidden = tab !== 'simulator'; $('vGuide').hidden = tab !== 'guide';
+  document.querySelectorAll('#tabSeg [data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('userSeg').inert = $('abx').inert = tab === 'guide';
+  document.title = tab === 'guide' ? t('tabGuide') + ' · ' + t('appTitle') : t('appTitle');
+  if (first) return;
+  if (tab === 'simulator') render(); // widths were 0 while hidden
+  if (prev !== tab) scrollTo(0, scrollMem[tab] || 0);
+  updateMini();
+};
+window.addEventListener('hashchange', () => applyTab(false));
+let tab = location.hash === '#guide' ? 'guide' : 'simulator';
+applyTab(true);
+applyStatic();
+render();
+placeMini();
+}
+</script>
+</body>
+</html>
